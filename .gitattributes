@@ -1,0 +1,3 @@
+*.bat -text
+*.run -text
+*.bmp binary
