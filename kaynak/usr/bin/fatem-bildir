@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+# fatem-bildir "başlık" "metin" [simge]
+import sys
+from gi.repository import Gio, GLib
+a = sys.argv[1:] + ['', '']
+Gio.bus_get_sync(Gio.BusType.SESSION).call_sync('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications', 'Notify', GLib.Variant('(susssasa{sv}i)', ('FATEM', 0, a[2] if len(sys.argv) > 3 else 'fatem', a[0], GLib.markup_escape_text(a[1]), [], {}, 12000)), None, 0, 4000, None)

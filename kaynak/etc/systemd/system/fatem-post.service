@@ -1,0 +1,15 @@
+[Unit]
+Description=FATEM BIOS
+After=systemd-udev-settle.service local-fs.target systemd-vconsole-setup.service plymouth-start.service
+Before=fatem-desktop.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+ExecStart=/usr/bin/python3 /usr/lib/fatem/bios.py
+TimeoutStartSec=infinity
+[Install]
+WantedBy=graphical.target

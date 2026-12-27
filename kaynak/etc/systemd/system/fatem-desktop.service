@@ -1,0 +1,22 @@
+[Unit]
+Description=FATEM Masaüstü
+After=fatem-post.service systemd-user-sessions.service dbus.service systemd-logind.service
+Wants=dbus.service
+[Service]
+User=fatem
+PAMName=login
+WorkingDirectory=/home/fatem
+Environment=XDG_SEAT=seat0 XDG_VTNR=7 XDG_SESSION_TYPE=x11 XDG_SESSION_CLASS=user LANG=tr_TR.UTF-8
+TTYPath=/dev/tty7
+TTYReset=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty7
+UtmpMode=user
+ExecStartPre=+-/usr/bin/python3 /usr/lib/fatem/vt.py
+ExecStart=/usr/bin/xinit /usr/bin/fatem-session -- /usr/bin/Xorg :0 vt7 -nolisten tcp -keeptty -background none
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=graphical.target

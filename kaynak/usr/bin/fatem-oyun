@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+# FATEM Oyun Merkezi.  --ac / --kapat: Oyun Modu
+import gi, sys, subprocess, threading, os, re
+sys.path.insert(0, '/usr/lib/fatem')
+import ortak
+def xf(k, t, v): subprocess.run(['xfconf-query', '-c', 'xfwm4', '-p', '/general/' + k, '-n', '-t', t, '-s', v], capture_output=True)
+def mod(ac):
+    xf('use_compositing', 'bool', 'false' if ac else 'true'); subprocess.run(['pkill', '-STOP' if ac else '-CONT', '-x', 'tumblerd'], capture_output=True); ortak.yaz(oyun_modu=ac); subprocess.run(['fatem-ctl', 'ayar'])
+if '--ac' in sys.argv or '--kapat' in sys.argv: mod('--ac' in sys.argv); sys.exit()
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib, Gio
+import katalog
+from dil import tr_
+GLib.set_prgname('fatem-oyun')
+w = Gtk.Window(title=tr_('Oyun Merkezi'), icon_name='fatem-oyun'); w.set_default_size(820, 600); w.connect('destroy', Gtk.main_quit); k = Gtk.Box(orientation=1); w.add(k)
+u = Gtk.Box(spacing=14, border_width=14); u.get_style_context().add_class('yan'); u.add(Gtk.Image(icon_name='fatem-oyun', pixel_size=56)); v = Gtk.Box(orientation=1, spacing=4, valign=3); t = Gtk.Label(xalign=0); t.set_markup('<span size="x-large" weight="bold">' + tr_('Oyun Merkezi') + '</span>'); v.add(t); d = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=tr_('Ekran kartı denetleniyor...')); v.add(d); u.pack_start(v, True, True, 0)
+m = Gtk.Box(spacing=8, valign=3); m.add(Gtk.Label(label=tr_('Oyun Modu'))); a = Gtk.Switch(active=ortak.oku().get('oyun_modu', False)); a.connect('notify::active', lambda s, _: threading.Thread(target=mod, args=(s.get_active(),), daemon=True).start()); a.set_tooltip_text(tr_('Pencere efektlerini kapatır, oyunlara daha çok güç kalır')); m.add(a); u.pack_end(m, False, False, 0); k.pack_start(u, False, False, 0)
+s = Gtk.ScrolledWindow(hscrollbar_policy=2); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=2, homogeneous=True, column_spacing=8, row_spacing=8, border_width=12, valign=1); s.add(f); k.pack_start(s, True, True, 0)
+def ac(x): Gio.DesktopAppInfo.new_from_filename('/usr/share/applications/' + x).launch([], None)
+def doldur():
+    for c in f.get_children(): c.destroy()
+    H = [(tr_('Yılan'), tr_('FATEM ile gelir'), 'fatem-yilan', 'fatem-yilan.desktop', None), (tr_('Mayın Tarlası'), tr_('FATEM ile gelir'), 'org.gnome.Mines', 'org.gnome.Mines.desktop', None), (tr_('Solitaire'), tr_('FATEM ile gelir'), 'gnome-aisleriot', 'sol.desktop', None)] + [(p['ad'], tr_(p['bilgi']), p['simge'], p.get('masa'), n) for n, p in katalog.K.items() if p.get('oyun')]
+    for ad, b, i, ms, n in H:
+        q = katalog.kurulu(katalog.K[n]) if n else os.path.exists('/usr/share/applications/' + ms); x = Gtk.Box(spacing=10, border_width=8); x.add(Gtk.Image(icon_name=i, pixel_size=44)); y = Gtk.Box(orientation=1, valign=3); z = Gtk.Label(xalign=0, ellipsize=3); z.set_markup('<b>' + GLib.markup_escape_text(ad) + '</b>'); y.add(z); y.add(Gtk.Label(label=b, xalign=0, wrap=True, max_width_chars=24, lines=3, ellipsize=3)); x.pack_start(y, True, True, 0); o = Gtk.Button(label=tr_('Oyna') if q else tr_('İndir'), valign=3); o.connect('clicked', lambda _, q=q, ms=ms, n=n: ac(ms) if q and ms and os.path.exists('/usr/share/applications/' + ms) else ortak.calistir(['fatem-cmd', 'indir', n])); x.pack_end(o, False, False, 0); r = Gtk.Frame(); r.add(x); f.add(r)
+    f.show_all(); return False
+def bak():
+    o = ortak.cikti('glxinfo -B'); r = re.search(r'OpenGL renderer string: (.*)', o)
+    if not r: x = tr_('Ekran kartı bilgisi alınamadı.')
+    elif 'llvmpipe' in r[1] or 'softpipe' in r[1]: x = tr_('3D hızlandırma kapalı: hafif oyunlar çalışır. Açmak için FATEM\'i kapat ve Windows\'ta FATEM-Oyun-Ayari.bat dosyasını çalıştır.')
+    else: x = tr_('3D hızlandırma açık: {}').format(r[1][:60])
+    GLib.idle_add(d.set_text, x)
+threading.Thread(target=bak, daemon=True).start(); Gio.AppInfoMonitor.get().connect('changed', lambda *_: GLib.timeout_add(1500, doldur)); doldur(); w.show_all(); Gtk.main()

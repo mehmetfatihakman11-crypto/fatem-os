@@ -1,0 +1,26 @@
+#!/bin/bash
+# FATEM OS oturumu
+. /etc/default/locale 2>/dev/null; export LANG=${LANG:-tr_TR.UTF-8} XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_DESKTOP=fatem DESKTOP_SESSION=fatem XDG_MENU_PREFIX= GTK_OVERLAY_SCROLLING=0
+cd "$HOME"; . /run/fatem/oturum 2>/dev/null
+[ -z "$DBUS_SESSION_BUS_ADDRESS" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY LANG XDG_CURRENT_DESKTOP 2>/dev/null
+xdg-user-dirs-update
+xsetroot -solid '#05224f' -cursor_name left_ptr
+fatem-klavye "$KLAVYE" "$VARYANT"
+xset s off -dpms; [ "$NUMLOCK" = 1 ] && xdotool key Num_Lock
+[ -n "$COZ" ] && { O=$(xrandr | awk '/ connected/{print $1;exit}'); xrandr --output "$O" --mode "$COZ"; }
+xfsettingsd &
+xfwm4 &
+[ "$SES" = 0 ] || pulseaudio --start --exit-idle-time=-1 &
+xcape -e 'Super_L=Alt_L|F1' 2>/dev/null &
+[ "$ACILIS_SESI" = 0 ] || [ "$SES" = 0 ] || (sleep 2; paplay /usr/share/fatem/acilis.wav) &
+if [ -e /dev/vboxguest ]; then        # VirtualBox ekleri: hepsi arka planda, masaüstünü bekletmez
+  ( sleep 2; find "$HOME" -maxdepth 1 -name '.vboxclient-*.pid' -delete
+    timeout 20 VBoxClient --clipboard; timeout 20 VBoxClient --draganddrop
+    [ -z "$COZ" ] && exec fatem-ekran ) &
+fi
+if [ -e /var/lib/fatem/ilk ]; then fatem-ilk && touch /run/user/$(id -u)/fatem-ilk-bitti; . /etc/default/locale; export LANG; dbus-update-activation-environment --systemd LANG; fi
+[ -e /run/user/$(id -u)/fatem-ilk-bitti ] || fatem-kilit --acilis
+A=--hosgeldin; [ "$HOSGELDIN" = 0 ] && A=
+[ -e /tmp/fatem-kur-iste ] && rm -f /tmp/fatem-kur-iste && (sleep 6; fatem-kur) &
+while :; do fatem-shell $A; A=; sleep 1; done

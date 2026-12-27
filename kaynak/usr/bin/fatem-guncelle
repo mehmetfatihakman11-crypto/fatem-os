@@ -1,0 +1,85 @@
+#!/usr/bin/python3
+# FATEM Update.  fatem-guncelle [dosya] | --sessiz (yalnızca yeni sürüm varsa haber verir)
+import gi, sys, os, subprocess, threading, json, re, hashlib, tempfile
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib
+import ortak
+from dil import KOD
+GLib.set_prgname('fatem-guncelle')
+num = lambda v: [int(x) for x in re.findall(r'\d+', v)]
+def baslik(p):
+    try:
+        with open(p, 'rb') as f: l = f.read(16384).split(b'__VERI__')[0].decode('utf8', 'replace').splitlines()
+    except OSError: return None
+    if not any(x.startswith('# FATEM-GUNCELLEME') for x in l[:4]): return None
+    s = re.search(r'surum=(\S+)', '\n'.join(l[:4])); return dict(surum=s[1] if s else '?', notlar=[x[6:].strip() for x in l if x.startswith('# NOT:')], dosya=p)
+def getir(u, h=None):
+    if not u.startswith('https://'): raise ValueError('Adres https:// ile başlamalı')
+    r = subprocess.run(['curl', '-fsSL', '--proto', '=https', '--proto-redir', '=https', '--max-filesize', '500M', '--connect-timeout', '15', *(['-o', h] if h else []), u], capture_output=True)
+    if r.returncode: raise ValueError('Adrese ulaşılamadı')
+    return r.stdout
+def denetle():
+    j = json.loads(getir(open('/usr/lib/fatem/kaynak').read().strip())); return j if num(j['surum']) > num(ortak.SURUM) else None
+if '--sessiz' in sys.argv:
+    try: j = denetle()
+    except Exception: j = None
+    if j: subprocess.run(['fatem-ctl', 'guncelleme ' + j['surum']])
+    sys.exit(0)
+w = Gtk.Window(title='FATEM Update', icon_name='fatem-guncelle'); w.set_default_size(620, 500); w.set_position(1); mesgul = [False]; w.connect('delete-event', lambda *a: mesgul[0]); w.connect('destroy', Gtk.main_quit); ana = Gtk.Box(orientation=1); w.add(ana)
+u = Gtk.Box(spacing=16, border_width=16); u.get_style_context().add_class('yan'); u.add(Gtk.Image(icon_name='fatem-guncelle', pixel_size=64)); bas = Gtk.Label(xalign=0); u.add(bas); ana.pack_start(u, False, False, 0); g = Gtk.Box(orientation=1, spacing=10, border_width=18); ana.pack_start(g, True, True, 0)
+def temizle(b, a):
+    for c in g.get_children(): c.destroy()
+    bas.set_markup(f'<span size="x-large" weight="bold">{GLib.markup_escape_text(b)}</span>\n{GLib.markup_escape_text(a)}')
+def L(m, **k): l = Gtk.Label(label=m, xalign=0, wrap=True, max_width_chars=70, **k); g.pack_start(l, False, False, 0); return l
+def notlar(n):
+    s = Gtk.ScrolledWindow(vexpand=True); s.set_shadow_type(1); l = Gtk.Label(label='\n'.join('•  ' + x for x in n), xalign=0, yalign=0, wrap=True, margin=12); s.add(l); g.pack_start(s, True, True, 0)
+def D(k, m, f): b = Gtk.Button(label=m); b.connect('clicked', lambda _: f()); k.pack_start(b, False, False, 0); return b
+def kos(k, bitince):
+    p = Gtk.ProgressBar(show_text=True); g.pack_start(p, False, False, 0); d = L('Hazırlanıyor...'); mesgul[0] = True; w.show_all()
+    def is_():
+        q = subprocess.Popen(k, env={**os.environ, 'SUDO_ASKPASS': '/usr/lib/fatem/parola-sor'}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); h = 'bilinmeyen hata'
+        for s in q.stdout:
+            s = s.strip()
+            if s.startswith('YUZDE'): _, y, m = s.split(' ', 2); GLib.idle_add(lambda y=int(y), m=m: (p.set_fraction(y/100), p.set_text(f'%{y}'), d.set_text('Tamamlandı. Bilgisayarı yeniden başlat.' if y == 100 else tr_(m))) and False)
+            elif s: h = s
+        r = q.wait(); GLib.idle_add(son, r, h)
+    def son(r, h):
+        mesgul[0] = False
+        if r: d.set_text('Olmadı: ' + tr_(h.replace('HATA ', ''))); return
+        bitince()
+    threading.Thread(target=is_, daemon=True).start()
+def yeniden():
+    k = Gtk.Box(spacing=8, halign=2); D(k, 'Sonra', Gtk.main_quit); D(k, 'Şimdi yeniden başlat', lambda: ortak.calistir(ortak.YETKI + ['guc', 'reboot'])); g.pack_end(k, False, False, 0); w.show_all()
+def paket(p):
+    b = baslik(p)
+    if not b: temizle('Geçersiz dosya', os.path.basename(p)); L('Bu bir FATEM OS güncellemesi değil veya dosya eksik inmiş.'); w.show_all(); return
+    temizle(f"FATEM OS {b['surum']} güncellemesi", f'Şu anki sürüm: {ortak.SURUM}'); notlar(b['notlar'])
+    if ortak.canli(): L('FATEM OS diske kurulu değil. Güncelleme bilgisayar kapanınca silinir, önce diske kurmalısın.'); k = Gtk.Box(halign=2); D(k, 'Diske kur', lambda: ortak.calistir(['fatem-kur'])); g.pack_end(k, False, False, 0); w.show_all(); return
+    L('Yalnızca güvendiğin yerden aldığın güncellemeleri kur. Programların ve dosyaların silinmez.'); k = Gtk.Box(spacing=8, halign=2); g.pack_end(k, False, False, 0); D(k, 'Vazgeç', Gtk.main_quit); D(k, 'Kur', lambda: (k.destroy(), kos(['sudo', '-A', 'bash', p], yeniden))); w.show_all()
+def sec():
+    d = Gtk.FileChooserDialog(title='Güncelleme dosyasını seç', transient_for=w, action=Gtk.FileChooserAction.OPEN); d.add_buttons('Vazgeç', 0, 'Aç', 1); f = Gtk.FileFilter(); f.set_name('FATEM güncellemesi'); f.add_pattern('*.fatem'); f.add_pattern('*.run'); d.add_filter(f); d.set_current_folder(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser('~')); r = d.run(); p = d.get_filename(); d.destroy()
+    if r == 1 and p: paket(p)
+def geri():
+    v = open('/var/lib/fatem/yedek/son').read().strip(); d = Gtk.MessageDialog(transient_for=w, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.YES_NO, text=f'FATEM OS {v} sürümüne dönülsün mü?'); d.format_secondary_text('Programların ve dosyaların kalır, yalnızca FATEM\'in kendi parçaları eski hâline döner.'); r = d.run(); d.destroy()
+    if r == -8: temizle('Geri dönülüyor', f'FATEM OS {ortak.SURUM} → {v}'); kos(ortak.YETKI + ['geri-al'], yeniden)
+def ev():
+    temizle(f'FATEM OS {ortak.SURUM}', 'Bu sürümdeki yenilikler')
+    try: notlar(open('/usr/lib/fatem/yenilikler' + ('' if KOD == 'tr' else '-en') + '.txt').read().splitlines())
+    except OSError: pass
+    m = L('Güncellemeler denetleniyor...'); h = Gtk.Box(); g.pack_start(h, False, False, 0)
+    def f():
+        try: j = denetle(); GLib.idle_add(sonuc, j, None)
+        except Exception as e: GLib.idle_add(sonuc, None, e)
+    def sonuc(j, e):
+        if e: m.set_text('Güncelleme sunucusuna şu anda ulaşılamıyor.')
+        elif not j: m.set_text('En yeni sürümü kullanıyorsun.')
+        else: m.set_markup('<b>' + 'Yeni sürüm var: {}'.format('FATEM OS ' + GLib.markup_escape_text(j['surum'])) + '</b>'); D(h, 'Güncellemeyi indir ve kur', lambda: (temizle('FATEM OS ' + j['surum'], 'Şu anki sürüm: ' + ortak.SURUM), notlar(j.get('notlar', {}).get('tr' if KOD == 'tr' else 'en', [])), kos(ortak.YETKI + ['net-guncelle'], yeniden))); h.show_all()
+        return False
+    if ortak.canli(): m.set_text('FATEM OS diske kurulu değil.')
+    else: threading.Thread(target=f, daemon=True).start()
+    k = Gtk.Box(spacing=8); g.pack_end(k, False, False, 0); D(k, 'Dosyadan güncelle...', sec); D(k, 'Programları güncelle', lambda: ortak.calistir(['fatem-cmd', 'guncelle']))
+    if os.path.exists('/var/lib/fatem/yedek/son'): D(k, 'Eski sürüme dön', geri)
+    w.show_all()
+a = [x for x in sys.argv[1:] if x and not x.startswith('--')]
+paket(os.path.abspath(a[0])) if a else ev()
+Gtk.main()

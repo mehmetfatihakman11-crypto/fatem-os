@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+# sudo için parola penceresi
+import gi, sys
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk
+from dil import tr_
+d = Gtk.Dialog(title='FATEM OS', icon_name='fatem'); d.set_position(1); d.set_keep_above(True); d.add_buttons(tr_('Vazgeç'), 0, tr_('Tamam'), 1); d.set_default_response(1); k = d.get_content_area(); k.set_spacing(10); k.set_border_width(16)
+k.add(Gtk.Label(label=tr_('Bu işlem sistemi değiştirecek. Devam etmek için parolanı yaz.'), xalign=0, wrap=True, max_width_chars=44)); e = Gtk.Entry(visibility=False, activates_default=True); k.add(e); d.show_all()
+if d.run() != 1: sys.exit(1)
+print(e.get_text())

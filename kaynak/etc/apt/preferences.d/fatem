@@ -1,0 +1,3 @@
+Package: snapd firefox chromium-browser thunderbird
+Pin: release o=Ubuntu*
+Pin-Priority: -1

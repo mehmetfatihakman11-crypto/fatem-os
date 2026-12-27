@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+# FATEM OS - Yılan oyunu
+import gi, random, json, os
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, Gdk, GLib
+GLib.set_prgname('fatem-yilan'); N, M, B = 26, 18, 24; R = os.path.expanduser('~/.config/fatem/yilan.json')
+try: rekor = json.load(open(R))
+except Exception: rekor = 0
+class O:
+    def __init__(s): s.y = [(8-i, 9) for i in range(4)]; s.d = (1, 0); s.k = []; s.p = 0; s.d2 = 'bekle'; s.elma()
+    def elma(s): s.e = random.choice([(x, y) for x in range(N) for y in range(M) if (x, y) not in s.y])
+o = O(); w = Gtk.Window(title='Yılan', icon_name='fatem-yilan', resizable=False); a = Gtk.DrawingArea(); a.set_size_request(N*B, M*B+36); w.add(a); w.connect('destroy', Gtk.main_quit)
+def yaz(c, m, x, y, b, orta=False):
+    c.select_font_face('Open Sans', 0, 1); c.set_font_size(b); e = c.text_extents(m); c.move_to(x-e[2]/2 if orta else x, y); c.show_text(m)
+def ciz(_, c):
+    c.set_source_rgb(.07, .27, .5); c.paint(); c.set_source_rgb(1, 1, 1); yaz(c, f'Puan: {o.p}', 12, 24, 15); yaz(c, f'Rekor: {rekor}', N*B-120, 24, 15); c.translate(0, 36)
+    for x in range(N):
+        for y in range(M): c.set_source_rgb(*((.66, .85, .40) if (x+y) % 2 else (.62, .81, .36))); c.rectangle(x*B, y*B, B, B); c.fill()
+    x, y = o.e; c.set_source_rgb(.88, .16, .14); c.arc(x*B+B/2, y*B+B/2+1, B*.38, 0, 7); c.fill(); c.set_source_rgb(.2, .5, .1); c.rectangle(x*B+B/2-1, y*B+2, 3, 6); c.fill()
+    c.set_line_width(B*.72); c.set_line_cap(1); c.set_line_join(1); c.set_source_rgb(.13, .37, .80)
+    for i, (x, y) in enumerate(o.y): (c.line_to if i else c.move_to)(x*B+B/2, y*B+B/2)
+    c.stroke(); x, y = o.y[0]; dx, dy = o.d
+    for q in (-1, 1):
+        ex, ey = x*B+B/2+dx*4+dy*q*5, y*B+B/2+dy*4+dx*q*5; c.set_source_rgb(1, 1, 1); c.arc(ex, ey, 3.6, 0, 7); c.fill(); c.set_source_rgb(0, 0, 0); c.arc(ex+dx, ey+dy, 1.8, 0, 7); c.fill()
+    if o.d2 != 'oyun':
+        c.set_source_rgba(0, .1, .25, .62); c.rectangle(0, 0, N*B, M*B); c.fill(); c.set_source_rgb(1, 1, 1); yaz(c, {'bekle': 'Yılan', 'bitti': 'Oyun bitti', 'dur': 'Duraklatıldı'}[o.d2], N*B/2, M*B/2-10, 38, True); yaz(c, 'Devam için Boşluk' if o.d2 == 'dur' else 'Başlamak için ok tuşlarından birine bas', N*B/2, M*B/2+28, 16, True)
+def adim():
+    global rekor
+    if o.d2 == 'oyun':
+        while o.k:
+            d = o.k.pop(0)
+            if d != o.d and d != (-o.d[0], -o.d[1]): o.d = d; break
+        b = (o.y[0][0]+o.d[0], o.y[0][1]+o.d[1])
+        if not (0 <= b[0] < N and 0 <= b[1] < M) or b in o.y[:-1]:
+            o.d2 = 'bitti'
+            if o.p > rekor: rekor = o.p; os.makedirs(os.path.dirname(R), exist_ok=True); json.dump(rekor, open(R, 'w'))
+        else:
+            o.y.insert(0, b)
+            if b == o.e: o.p += 10; o.elma()
+            else: o.y.pop()
+        a.queue_draw()
+    GLib.timeout_add(max(60, 135-o.p//5), adim); return False
+def tus(_, e):
+    global o
+    k = Gdk.keyval_name(e.keyval); d = {'Up': (0, -1), 'w': (0, -1), 'Down': (0, 1), 's': (0, 1), 'Left': (-1, 0), 'a': (-1, 0), 'Right': (1, 0), 'd': (1, 0)}.get(k)
+    if d:
+        if o.d2 == 'bitti': o = O()
+        if o.d2 == 'bekle': o.d2 = 'oyun'
+        o.k = (o.k+[d])[-3:]
+    elif k in ('space', 'p') and o.d2 in ('oyun', 'dur'): o.d2 = 'dur' if o.d2 == 'oyun' else 'oyun'
+    a.queue_draw()
+a.connect('draw', ciz); w.connect('key-press-event', tus); adim(); w.show_all(); Gtk.main()

@@ -1,0 +1,7 @@
+100 languages (Control Panel > Language and Keyboard)
+Tells you when a new version is out and installs it with one click
+FATEM Assistant: type it and it's done (Win + A)
+File search in the Start menu
+Restore points: go back to before a program was installed
+Game Center, Game Mode, Steam and new games
+Safer: system changes now ask for your password

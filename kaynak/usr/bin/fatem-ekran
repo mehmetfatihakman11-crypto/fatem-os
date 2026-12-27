@@ -1,0 +1,56 @@
+#!/usr/bin/python3
+# FATEM OS: masaüstünü VirtualBox penceresinin boyutuna uydurur.
+# Ekranı hiçbir zaman kapatmaz. Geçersiz (0) boyutları yok sayar; bir şey ters giderse çalışan çözünürlüğe döner.
+import os, sys, fcntl, struct, subprocess, re, time, errno
+SURUM, OLAY, YETENEK = 0x10001, 4, 4            # DISPLAY_CHANGE_REQUEST, SUPPORTS_GRAPHICS
+def gunluk(*a): print('fatem-ekran:', *a, flush=True)
+def cagri(fd, no, giris, cikis, tur=0):
+    n = 24 + max(len(giris), cikis); b = bytearray(struct.pack('<IIIiII', 24 + len(giris), SURUM, tur, -1, 24 + cikis, 0) + giris); b += bytes(n - len(b))
+    fcntl.ioctl(fd, 3 << 30 | n << 16 | ord('V') << 8 | no, b, True); return struct.unpack_from('<i', b, 12)[0], bytes(b[24:])
+def istek(fd, onay):                            # VMMDevReq_GetDisplayChangeRequestMulti
+    r, b = cagri(fd, 2, struct.pack('<II', OLAY if onay else 0, 1) + bytes(28), 36, 81)
+    if r < 0 or struct.unpack_from('<I', b, 4)[0] < 1: return None
+    return struct.unpack_from('<II', b, 24)     # cx, cy
+def xr(*a): return subprocess.run(['xrandr', *a], capture_output=True, text=True, env={**os.environ, 'LC_ALL': 'C'})
+def durum():
+    o = xr('--current').stdout; m = re.search(r'^(\S+) connected', o, re.M)
+    if not m: return None, [], None
+    l = re.findall(r'^ +(\S+) +([\d.]+[*+ ].*|[\d.]+)$', o[m.end():].split('\nVirtual')[0], re.M); return m[1], [x[0] for x in l], next((x[0] for x in l if '*' in x[1]), None)
+def koru():
+    c, l, su = durum()
+    if c and not su: gunluk('görüntü kapalıydı, yeniden açılıyor'); xr('--output', c, '--auto'); return True
+    return False
+def uygula(w, h):
+    w, h = w // 8 * 8, h // 2 * 2
+    if w < 640 or h < 480 or w > 8192 or h > 8192: return
+    c, l, su = durum()
+    if not c: return
+    if su and su.replace('F', '') in (f'{w}x{h}',): return
+    ad = f'{w}x{h}'
+    if ad not in l:
+        ad = f'F{w}x{h}'
+        if ad not in l:
+            ht, vt = w + 160, h + 40; xr('--newmode', ad, f'{ht * vt * 60 / 1e6:.2f}', str(w), str(w + 48), str(w + 80), str(ht), str(h), str(h + 3), str(h + 9), str(vt), '+hsync', '-vsync'); xr('--addmode', c, ad)
+    r = xr('--output', c, '--mode', ad); _, l, yeni = durum(); gunluk(f'{su} -> {ad}', 'tamam' if yeni == ad else 'olmadı ' + r.stderr.strip())
+    if yeni != ad and su: xr('--output', c, '--mode', su)
+    koru()
+    for m in l:                                 # eski özel boyutları temizle
+        if re.match(r'^F\d+x\d+$', m) and m not in (yeni, su): xr('--delmode', c, m); xr('--rmmode', m)
+def main():
+    try: fd = os.open('/dev/vboxuser', os.O_RDWR | os.O_CLOEXEC)
+    except OSError as e: gunluk('VirtualBox yok:', e); return
+    cagri(fd, 12, struct.pack('<II', OLAY, 0), 0); cagri(fd, 13, struct.pack('<III', 0, YETENEK, 0), 0); gunluk('başladı')
+    b = istek(fd, False); koru()
+    if b and all(b): uygula(*b)
+    while True:
+        try: r, _ = cagri(fd, 10, struct.pack('<II', 10000, OLAY), 4)
+        except OSError as e:
+            if e.errno == errno.ETIMEDOUT: koru(); continue
+            if e.errno == errno.EINTR: continue
+            raise
+        b = istek(fd, True)
+        if b and all(b): uygula(*b)
+if __name__ == '__main__':
+    for i in range(5):                          # hata olursa masaüstü etkilenmez, birkaç kez yeniden dener
+        try: main(); break
+        except Exception as e: gunluk('hata:', e); koru(); time.sleep(5)

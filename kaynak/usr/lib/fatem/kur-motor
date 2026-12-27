@@ -1,0 +1,30 @@
+#!/bin/bash
+# FATEM OS kurulum motoru:  kur-motor /dev/sda   (diski siler!)
+set -eE; D=$1; H=/mnt/fatem; export LC_ALL=C
+trap 'echo "HATA satır $LINENO"; umount -R $H 2>/dev/null' ERR
+s(){ echo "YUZDE $1 $2"; }
+[ -b "$D" ] && [ "$(lsblk -dno TYPE "$D")" = disk ] || { echo "HATA Disk bulunamadı: $D"; exit 1; }
+M=/run/live/medium; K=/run/live/rootfs/filesystem.squashfs
+[ -d $K/usr ] || { echo "HATA Kurulum kaynağı bulunamadı"; exit 1; }
+[ "$(lsblk -dbno SIZE "$D")" -ge 6000000000 ] || { echo "HATA Disk en az 6 GB olmalı"; exit 1; }
+case $(findmnt -no SOURCE $M) in "$D"*) echo "HATA Bu disk kurulum ortamı"; exit 1;; esac
+s 1 "Disk hazırlanıyor"; umount "$D"?* 2>/dev/null || true; wipefs -qa "$D"
+parted -s "$D" mklabel gpt mkpart bios 1MiB 3MiB set 1 bios_grub on mkpart efi fat32 3MiB 259MiB set 2 esp on mkpart fatem ext4 259MiB 100%
+udevadm settle; partprobe "$D" 2>/dev/null || true; udevadm settle; P=$D; [[ $D =~ [0-9]$ ]] && P=${D}p
+s 4 "Disk biçimlendiriliyor"; mkfs.vfat -F32 -n FATEMEFI "${P}2" >/dev/null; mkfs.ext4 -qF -L FATEM "${P}3"
+mkdir -p $H; mount "${P}3" $H; mkdir -p $H/boot/efi; mount "${P}2" $H/boot/efi
+s 8 "Dosyalar kopyalanıyor"
+rsync -aHAX --info=progress2 --no-inc-recursive $K/ $H/ | stdbuf -oL tr '\r' '\n' | stdbuf -oL grep -oE '[0-9]+%' | while read -r y; do s $((8 + ${y%\%} * 78 / 100)) "Dosyalar kopyalanıyor"; done
+[ -f $H/usr/bin/fatem-shell ]
+s 87 "Çekirdek yükleniyor"; cp $M/live/vmlinuz $M/live/initrd.img $H/boot/
+U=$(blkid -s UUID -o value "${P}3"); E=$(blkid -s UUID -o value "${P}2")
+printf 'UUID=%s / ext4 defaults,noatime 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n/takas none swap sw 0 0\n' $U $E > $H/etc/fstab
+fallocate -l 1G $H/takas; chmod 600 $H/takas; mkswap $H/takas >/dev/null
+[ -f /var/lib/fatem/dil ] && cp /var/lib/fatem/dil $H/var/lib/fatem/ && cp /etc/default/locale /etc/default/keyboard $H/etc/default/ && chroot $H locale-gen "$(. /etc/default/locale; echo $LANG)" >/dev/null 2>&1 || true
+touch $H/var/lib/fatem/ilk
+[ -f /var/lib/fatem/bios.json ] && cp -p /var/lib/fatem/bios.json $H/var/lib/fatem/
+s 91 "Açılış yükleyici kuruluyor"; mkdir -p $H/boot/grub/fatem; cp $H/usr/share/fatem/grub/* $H/boot/grub/fatem/
+sed "s/@UUID@/$U/g" $H/usr/share/fatem/grub-disk.cfg > $H/boot/grub/grub.cfg; echo 'set timeout=5' > $H/boot/grub/fatem.cfg
+grub-install --target=i386-pc --boot-directory=$H/boot "$D" >/dev/null 2>&1
+s 95 "Açılış yükleyici kuruluyor"; grub-install --target=x86_64-efi --boot-directory=$H/boot --efi-directory=$H/boot/efi --removable --no-nvram >/dev/null 2>&1
+s 98 "Tamamlanıyor"; sync; umount -R $H; s 100 "Kurulum tamamlandı"

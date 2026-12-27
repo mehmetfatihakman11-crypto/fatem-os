@@ -1,0 +1,3 @@
+#!/usr/bin/python3
+import socket, sys, os
+s = socket.socket(socket.AF_UNIX); s.connect(os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'fatem-shell.sock')); s.send(sys.argv[1].encode())

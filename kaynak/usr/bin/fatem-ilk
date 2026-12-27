@@ -1,0 +1,77 @@
+#!/usr/bin/python3
+# FATEM OS ilk açılış sihirbazı
+import gi, sys, os, subprocess, threading, glob
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
+import cairo, ortak, diller, dil
+from dil import tr_
+GLib.set_prgname('fatem-ilk'); canli = ortak.canli(); S = dict(dil=dil.KOD, ad='', duvar='/usr/share/backgrounds/fatem/1-FATEM.jpg', renk='mavi')
+CSS = b'''.kart { background: rgba(255,255,255,.96); border-radius: 10px; padding: 26px; } .kart label { font: 10.5pt "Open Sans", sans-serif; } .kart .bas { font: bold 19pt "Open Sans", sans-serif; color: #0d4f9c; } .kart button { padding: 7px 20px; font-size: 11pt; } .kart list row { padding: 3px; }'''
+p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 900)
+w = Gtk.Window(title='FATEM OS'); w.set_decorated(False); w.fullscreen(); w.connect('delete-event', lambda *a: True); ov = Gtk.Overlay(); w.add(ov); ar = Gtk.DrawingArea(); ov.add(ar); logo = GdkPixbuf.Pixbuf.new_from_file('/usr/share/icons/hicolor/64x64/apps/fatem.png')
+def arka(a, c):
+    W, H = a.get_allocated_width(), a.get_allocated_height()
+    try: q = GdkPixbuf.Pixbuf.new_from_file_at_scale(S['duvar'], 64, 40, False).scale_simple(W, H, GdkPixbuf.InterpType.BILINEAR); Gdk.cairo_set_source_pixbuf(c, q, 0, 0)
+    except GLib.Error: c.set_source_rgb(.05, .3, .6)
+    c.paint(); c.set_source_rgba(0, .05, .15, .25); c.paint(); Gdk.cairo_set_source_pixbuf(c, logo, W/2-32, max(6, H/2-345)); c.paint()
+ar.connect('draw', arka); kart = Gtk.Box(orientation=1, spacing=12, halign=3, valign=3); kart.get_style_context().add_class('kart'); kart.set_size_request(620, 480); ov.add_overlay(kart)
+def temizle(b, a=''):
+    for c in kart.get_children(): c.destroy()
+    l = Gtk.Label(label=tr_(b), xalign=0, wrap=True); l.get_style_context().add_class('bas'); kart.pack_start(l, False, False, 0)
+    if a: kart.pack_start(Gtk.Label(label=tr_(a), xalign=0, wrap=True, max_width_chars=64), False, False, 0)
+def alt(ileri, f, geri=None):
+    h = Gtk.Box(spacing=10); kart.pack_end(h, False, False, 0); b = Gtk.Button(label=tr_(ileri)); b.connect('clicked', lambda _: f()); h.pack_end(b, False, False, 0)
+    if geri: g = Gtk.Button(label=tr_('Geri')); g.connect('clicked', lambda _: geri()); h.pack_start(g, False, False, 0)
+    kart.show_all(); return b
+def s_dil():
+    temizle('Dilini seç'); kart.get_children()[0].set_text('Dil  •  Language  •  语言  •  Idioma  •  Язык'); e = Gtk.SearchEntry(); kart.pack_start(e, False, False, 0); sw = Gtk.ScrolledWindow(); sw.set_shadow_type(1); l = Gtk.ListBox(); sw.add(l); kart.pack_start(sw, True, True, 0); sec = None
+    for c, y in sorted(diller.D.items(), key=lambda x: (x[0] not in ('tr', 'en'), x[1]['ad'].casefold())):
+        r = Gtk.ListBoxRow(); r.kod = c; r.ara = (y['ad'] + ' ' + c).casefold(); r.add(Gtk.Label(label=y['ad'], xalign=0, margin=6)); l.add(r); sec = r if c == S['dil'] else sec
+    l.set_filter_func(lambda r: e.get_text().casefold() in r.ara); e.connect('search-changed', lambda _: (l.invalidate_filter(), next((l.select_row(r) for r in l.get_children() if e.get_text() and e.get_text().casefold() in r.ara), None))); l.select_row(sec)
+    def ileri():
+        r = l.get_selected_row()
+        if r: S['dil'] = r.kod; dil.yukle(r.kod); k = diller.D[r.kod]['klavye']; subprocess.run(['fatem-klavye', *k]); s_canli() if canli else s_hesap()
+    b = alt('İleri', ileri); l.connect('row-activated', lambda *a: ileri()); e.connect('activate', lambda _: ileri()); l.connect('row-selected', lambda _, r: r and b.set_label((dil.yukle(r.kod), tr_('İleri'))[1])); GLib.timeout_add(250, lambda: sec and sec.grab_focus() and False)
+def s_canli():
+    temizle('FATEM OS Hoş geldiniz', 'FATEM OS\'u bu bilgisayara kurabilir veya önce deneyebilirsin. Denerken yaptıkların kapanınca silinir.'); h = Gtk.Box(orientation=1, spacing=10, valign=3); kart.pack_start(h, True, True, 0)
+    for m, k in (('FATEM OS\'u kur', True), ('Önce denemek istiyorum', False)): b = Gtk.Button(label=tr_(m)); b.connect('clicked', lambda _, k=k: bitir(k)); h.add(b)
+    g = Gtk.Button(label=tr_('Geri')); g.connect('clicked', lambda _: s_dil()); q = Gtk.Box(); q.pack_start(g, False, False, 0); kart.pack_end(q, False, False, 0); kart.show_all()
+def s_hesap():
+    temizle('Hesabını oluştur', 'Bu parola kilit ekranında ve sistem değişikliklerinde sorulur. Unutma!'); g = Gtk.Grid(column_spacing=14, row_spacing=12); kart.pack_start(g, False, False, 6); E = []
+    for i, (m, v) in enumerate((('Adın', True), ('Parola', False), ('Parola (tekrar)', False))): x = Gtk.Entry(visibility=v, hexpand=True, max_length=24 if v else 60); E.append(x); g.attach(Gtk.Label(label=tr_(m), xalign=0), 0, i, 1, 1); g.attach(x, 1, i, 1, 1)
+    E[0].set_text(S['ad']); c = Gtk.CheckButton(label=tr_('Bilgisayar açılınca parola sor'), active=S.get('kilit', True)); kart.pack_start(c, False, False, 0); d = Gtk.Label(xalign=0, wrap=True); kart.pack_start(d, False, False, 0)
+    def ileri():
+        a, p1, p2 = (x.get_text() for x in E)
+        if not a.strip(): d.set_text(tr_('Adını yaz.')); return
+        if len(p1) < 4 or p1 != p2: d.set_text(tr_('Yeni parola en az 4 karakter olmalı ve iki kutuda aynı yazılmalı.')); return
+        S.update(ad=a.strip(), parola=p1, kilit=c.get_active()); s_gorunum()
+    alt('İleri', ileri, s_dil); E[0].grab_focus(); [x.connect('activate', lambda _: ileri()) for x in E]
+def s_gorunum():
+    temizle('Görünümünü seç', 'Bunları sonra Denetim Masası\'ndan değiştirebilirsin.'); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=3, column_spacing=8, row_spacing=8); kart.pack_start(f, False, False, 0)
+    def sec(q): S['duvar'] = q; ar.queue_draw()
+    for q in sorted(glob.glob('/usr/share/backgrounds/fatem/*.jpg')): b = Gtk.Button(image=Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(q, 150, 90, True))); b.connect('clicked', lambda _, q=q: sec(q)); f.add(b)
+    r = Gtk.Box(spacing=8, halign=3); kart.pack_start(r, False, False, 6); ilk = None
+    for n, c in ortak.RENK.items():
+        b = Gtk.RadioButton(group=ilk, draw_indicator=False); ilk = ilk or b; b.set_size_request(54, 34); p = Gtk.CssProvider(); p.load_from_data(('radiobutton,button,*{background:rgb(%d,%d,%d);border:2px solid rgba(0,0,0,.25)} *:checked{border:3px solid #ffffff;box-shadow:0 0 0 2px #0d4f9c}' % tuple(min(255, int(x*380)) for x in c)).encode()); b.get_style_context().add_provider(p, 950); b.connect('toggled', lambda b, n=n: b.get_active() and S.update(renk=n)); r.add(b)
+    alt('Bitir', lambda: bitir(False), s_hesap)
+def bitir(kur):
+    temizle('Hazırlanıyor...', 'Birkaç dakika sürebilir. Dil dosyaları internetten indirilir.' if not canli else ''); p = Gtk.ProgressBar(); kart.pack_start(p, False, False, 20); kart.show_all()
+    def f():
+        q = subprocess.Popen(ortak.YETKI + ['dil', S['dil']], stdout=subprocess.PIPE, text=True)
+        for x in q.stdout:
+            if x.startswith('YUZDE'): GLib.idle_add(p.set_fraction, int(x.split()[1])/110)
+        q.wait(); ortak.yetki('klavye', *diller.D[S['dil']]['klavye'])
+        if not canli:
+            ortak.yetki('parola', girdi='\n' + S['parola']); ortak.yaz(ad=S['ad'], duvar=S['duvar'], renk=S['renk'], acilis_kilit=S['kilit'], parola_degisti=True, hosgeldin_kilit=True)
+            if S['dil'] != 'tr':                # klasör adlarını seçilen dile çevir (yalnızca boş olanlar)
+                e = os.path.expanduser('~'); y = diller.D[S['dil']]['yerel']; subprocess.run(['xdg-user-dirs-update', '--force'], env={**os.environ, 'LANG': y, 'LC_ALL': y})
+                y = open(e + '/.config/user-dirs.dirs').read()
+                for d in ('Masaüstü', 'Belgeler', 'İndirilenler', 'Resimler', 'Müzik', 'Videolar', 'Şablonlar', 'Genel'):
+                    if d not in y:
+                        try: os.rmdir(os.path.join(e, d))
+                        except OSError: pass
+            ortak.yetki('ilk-bitti')
+        elif kur: open('/tmp/fatem-kur-iste', 'w').close()
+        GLib.idle_add(Gtk.main_quit)
+    threading.Thread(target=f, daemon=True).start()
+s_dil(); w.show_all(); Gtk.main()

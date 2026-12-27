@@ -1,0 +1,2 @@
+Defaults:fatem env_keep += "FATEM_DIL"
+fatem ALL=(root) NOPASSWD: /usr/lib/fatem/yetki

@@ -1,0 +1,4 @@
+#!/bin/sh
+case "$1" in --uygulama=*) A="${1#--uygulama=}"; command -v google-chrome-stable >/dev/null && exec google-chrome-stable --app="$A"; shift; set -- "$A" "$@";; esac
+for b in google-chrome-stable firefox chromium; do command -v $b >/dev/null && exec $b "$@"; done
+exec fatem-cmd indir chrome

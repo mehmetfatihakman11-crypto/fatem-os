@@ -1,0 +1,25 @@
+{
+ "surum": "1.2",
+ "url": "https://github.com/mehmetfatihakman11-crypto/fatem-os/releases/download/v1.2/FATEM-Guncelleme-1.2.run",
+ "sha256": "d544a98d8f90394bfdb411b8cbd8ef303790a6d1cee95fc9451847c88b47adc6",
+ "notlar": {
+  "tr": [
+   "100 dil seçeneği (Denetim Masası > Dil ve Klavye)",
+   "Yeni sürüm çıkınca internetten haber verir, tek tıkla kurulur",
+   "FATEM Asistan: yaz, yapsın (Win + A)",
+   "Başlat menüsünde dosya arama",
+   "Geri yükleme noktaları: program kurmadan önceki hâle dön",
+   "Oyun Merkezi, Oyun Modu, Steam ve yeni oyunlar",
+   "Daha güvenli: sistem değişiklikleri artık parola sorar"
+  ],
+  "en": [
+   "100 languages (Control Panel > Language and Keyboard)",
+   "Tells you when a new version is out and installs it with one click",
+   "FATEM Assistant: type it and it's done (Win + A)",
+   "File search in the Start menu",
+   "Restore points: go back to before a program was installed",
+   "Game Center, Game Mode, Steam and new games",
+   "Safer: system changes now ask for your password"
+  ]
+ }
+}

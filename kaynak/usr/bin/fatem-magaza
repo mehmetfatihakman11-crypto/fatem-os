@@ -1,0 +1,45 @@
+#!/usr/bin/python3
+# FATEM OS - Mağaza
+import gi, sys, threading, os, re
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib, Gio
+import ortak, katalog
+GLib.set_prgname('fatem-magaza')
+w = Gtk.Window(title='FATEM Mağaza', icon_name='fatem-magaza'); w.set_default_size(860, 580); w.connect('destroy', Gtk.main_quit); k = Gtk.Box(orientation=1); w.add(k)
+u = Gtk.Box(spacing=12, border_width=14); u.get_style_context().add_class('yan'); i = Gtk.Image(icon_name='fatem-magaza', pixel_size=44); u.add(i); l = Gtk.Label(xalign=0); l.set_markup('<span size="x-large" weight="bold">FATEM Mağaza</span>\n<span size="small">Programı seç, indir, masaüstünden aç.</span>'); u.pack_start(l, True, True, 0)
+a = Gtk.SearchEntry(placeholder_text='Program ara (Enter: tüm depoda ara)', valign=3); a.set_size_request(300, -1); u.pack_end(a, False, False, 0); k.pack_start(u, False, False, 0)
+s = Gtk.ScrolledWindow(hscrollbar_policy=2); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=2, homogeneous=True, column_spacing=8, row_spacing=8, border_width=12, valign=1); s.add(f); k.pack_start(s, True, True, 0); alt = Gtk.Label(xalign=0, margin=8); k.pack_end(alt, False, False, 0)
+def simge(p):
+    m = p.get('masa')
+    if m and os.path.exists('/usr/share/applications/' + m):
+        try: return Gio.DesktopAppInfo.new_from_filename('/usr/share/applications/' + m).get_icon()
+        except TypeError: pass
+    return Gio.ThemedIcon.new(p.get('simge', 'package-x-generic'))
+def kart(n, p):
+    q = katalog.kurulu(p); b = Gtk.Box(spacing=10, border_width=8); i = Gtk.Image(gicon=simge(p), pixel_size=44); b.add(i); v = Gtk.Box(orientation=1, valign=3); t = Gtk.Label(xalign=0, ellipsize=3); t.set_markup('<b>' + GLib.markup_escape_text(p['ad']) + '</b>'); v.add(t); v.add(Gtk.Label(label=p.get('bilgi', ''), xalign=0, wrap=True, max_width_chars=24, lines=2, ellipsize=3)); b.pack_start(v, True, True, 0)
+    d = Gtk.Box(orientation=1, spacing=4, valign=3); m = p.get('masa')
+    if q and m and os.path.exists('/usr/share/applications/' + m): o = Gtk.Button(label='Aç'); o.connect('clicked', lambda _: Gio.DesktopAppInfo.new_from_filename('/usr/share/applications/' + m).launch([], None)); d.add(o)
+    o = Gtk.Button(label='Kaldır' if q else 'İndir'); o.connect('clicked', lambda _: ortak.calistir(['fatem-cmd', 'kaldir' if q else 'indir', n])); d.add(o); b.pack_end(d, False, False, 0); r = Gtk.Frame(); r.add(b); r.ara = (n + ' ' + p['ad'] + ' ' + p.get('bilgi', '')).casefold().replace('ı', 'i').replace('i̇', 'i'); return r
+def doldur(l=None):
+    for c in f.get_children(): c.destroy()
+    for n, p in (l or katalog.K.items()): f.add(kart(n, p))
+    f.show_all(); alt.set_text(f'{len(l)} sonuç' if l is not None else 'Listede olmayan programlar için adını yazıp Enter\'a bas.'); return False
+def suz(_):
+    if durum['depo']: durum['depo'] = False; doldur()
+    t = a.get_text().casefold().replace('ı', 'i').replace('i̇', 'i').strip(); [c.set_visible(t in c.get_child().ara) for c in f.get_children()]
+durum = {'depo': False}
+def depo(_):
+    t = a.get_text().strip()
+    if len(t) < 2: return
+    alt.set_text('Depoda aranıyor...')
+    def is_():
+        if not [x for x in os.listdir('/var/lib/apt/lists') if 'Packages' in x]: GLib.idle_add(alt.set_text, 'Program listesi ilk kez indiriliyor, biraz sürebilir...'); import subprocess; subprocess.run(ortak.YETKI + ['liste-guncelle'], capture_output=True)
+        l = []
+        for r in ortak.cikti(['apt-cache', 'search', '--names-only', re.escape(t)]).splitlines():
+            n, _, b = r.partition(' - ')
+            if not re.search(r'(-dev|-dbg|-doc|-data|-common|^lib)', n): l.append((n, dict(ad=n, bilgi=b, tur='apt', paket=n, masa=n + '.desktop')))
+        l.sort(key=lambda x: (x[0] != t.lower(), not x[0].startswith(t.lower()), x[0])); durum['depo'] = True; GLib.idle_add(doldur, l[:45])
+    threading.Thread(target=is_, daemon=True).start()
+a.connect('search-changed', suz); a.connect('activate', depo); m = Gio.AppInfoMonitor.get(); m.connect('changed', lambda *_: durum['depo'] or GLib.timeout_add(1500, doldur)); doldur(); w.show_all()
+if len(sys.argv) > 1: a.set_text(' '.join(sys.argv[1:])); depo(a)
+Gtk.main()

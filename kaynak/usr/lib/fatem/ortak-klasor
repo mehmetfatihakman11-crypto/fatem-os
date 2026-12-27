@@ -1,0 +1,13 @@
+#!/bin/bash
+# VirtualBox paylaşılan klasörlerini "Ortak Klasör" altına bağlar, bağlı olanların adını yazar
+[ -e /dev/vboxguest ] || exit 0
+K=${SUDO_UID:-1000}; E=$(getent passwd "$K" | cut -d: -f6); [ -n "$E" ] || exit 0; H="$E/Ortak Klasör"
+modprobe vboxsf 2>/dev/null
+mapfile -t A < <(LC_ALL=C.UTF-8 VBoxControl --nologo sharedfolder list 2>/dev/null | sed -nE 's/^[[:space:]]*[0-9]+ - (.+)$/\1/p' | sed -E 's/ \[.*\]$//')
+[ ${#A[@]} -eq 0 ] && exit 0
+if ! mountpoint -q "$H"; then mkdir -p "$H"; mount -t tmpfs -o size=64k,mode=755,uid=$K,gid=$K ortak "$H" || exit 0; fi
+for n in "${A[@]}"; do
+  case $n in */*|.|..|'') continue;; esac
+  if ! mountpoint -q "$H/$n"; then mkdir -p "$H/$n"; timeout 8 mount -t vboxsf -o uid=$K,gid=$K,dmode=755,fmode=644,iocharset=utf8 "$n" "$H/$n" || continue; fi
+  echo "$n"
+done

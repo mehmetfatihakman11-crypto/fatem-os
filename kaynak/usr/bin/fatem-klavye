@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+# Klavye düzenini uygular. fatem-klavye [düzen] [varyant]; boşsa /etc/default/keyboard
+import sys, re, subprocess
+sys.path.insert(0, '/usr/lib/fatem'); import diller
+a = [x for x in sys.argv[1:]] + ['', '']; l, v = a[0], a[1]
+if not l:
+    try: s = open('/etc/default/keyboard').read()
+    except OSError: s = ''
+    g = lambda k: (re.search(k + r'="?([^"\n]*)', s) or ['', ''])[1]; l, v = g('XKBLAYOUT') or 'tr', g('XKBVARIANT')
+subprocess.run(['setxkbmap', '-option', ''])
+if any(d['klavye'] == (l, v) and d.get('ikili') for d in diller.D.values()) and l != 'us': subprocess.run(['setxkbmap', '-layout', 'us,' + l, '-variant', ',' + v, '-option', 'grp:alt_shift_toggle'])
+else: subprocess.run(['setxkbmap', '-layout', l, '-variant', v])

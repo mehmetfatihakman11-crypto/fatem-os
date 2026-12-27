@@ -1,0 +1,7 @@
+100 dil seçeneği (Denetim Masası > Dil ve Klavye)
+Yeni sürüm çıkınca internetten haber verir, tek tıkla kurulur
+FATEM Asistan: yaz, yapsın (Win + A)
+Başlat menüsünde dosya arama
+Geri yükleme noktaları: program kurmadan önceki hâle dön
+Oyun Merkezi, Oyun Modu, Steam ve yeni oyunlar
+Daha güvenli: sistem değişiklikleri artık parola sorar

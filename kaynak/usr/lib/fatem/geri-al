@@ -1,0 +1,14 @@
+#!/usr/bin/python3
+# Son güncellemeyi geri alır (yönetici olarak çalışır)
+import os, sys, tarfile, subprocess
+Y = '/var/lib/fatem/yedek'
+def main():
+    try: v = open(Y + '/son').read().strip(); D = os.path.join(Y, v); yeni = open(D + '/yeni.txt').read().splitlines()
+    except OSError: print('HATA Geri dönülecek sürüm yok'); return 1
+    t = tarfile.open(D + '/dosyalar.tar'); t.getmembers(); print('YUZDE 20 Eski dosyalar geri yükleniyor', flush=True); t.extractall('/', filter='tar'); print('YUZDE 70 Yeni dosyalar kaldırılıyor', flush=True)
+    for f in yeni:
+        p = os.path.normpath('/' + f)
+        if p.startswith(('/usr/', '/etc/')) and (os.path.isfile(p) or os.path.islink(p)): os.remove(p)
+    for k in (['update-desktop-database', '-q'], ['update-mime-database', '/usr/share/mime'], ['gtk-update-icon-cache', '-qf', '/usr/share/icons/hicolor']): subprocess.run(k, stderr=subprocess.DEVNULL)
+    os.remove(Y + '/son'); os.sync(); print(f'YUZDE 100 FATEM OS {v} geri yüklendi. Bilgisayarı yeniden başlat.'); return 0
+sys.exit(main())

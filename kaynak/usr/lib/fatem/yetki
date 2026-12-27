@@ -1,0 +1,159 @@
+#!/usr/bin/python3 -I
+# FATEM OS yönetici yardımcısı. Parolasız yapılabilen işler yalnızca burada yazanlardır.
+import sys, os, re, subprocess, json, time, glob, shutil, tarfile, hashlib, pwd, tempfile
+sys.path.insert(0, '/usr/lib/fatem'); sys.dont_write_bytecode = True
+import katalog, diller
+D = '/var/lib/fatem'; N = D + '/nokta'
+PAKET = re.compile(r'^[a-z0-9][a-z0-9+.\-]*[a-z0-9+]$')
+ORT = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'HOME': '/root', 'TERM': os.environ.get('TERM', 'dumb')}
+K = pwd.getpwuid(int(os.environ.get('SUDO_UID', 1000)))
+def cik(m): print('HATA ' + m, flush=True); sys.exit(1)
+def kos(*k, **a): sys.stdout.flush(); return subprocess.run(k, env=ORT, **a).returncode
+def cikti(*k): return subprocess.run(k, env=ORT, capture_output=True, text=True).stdout
+def canli(): return 'boot=live' in open('/proc/cmdline').read()
+def adim(y, m): print(f'YUZDE {y} {m}', flush=True)
+def apt(*a): return kos('apt-get', '-y', '-o', 'Dpkg::Progress-Fancy=' + ('1' if sys.stdout.isatty() else '0'), '-o', 'Dpkg::Options::=--force-confold', '-o', 'DPkg::Lock::Timeout=120', '-o', 'Acquire::http::Timeout=25', '-o', 'Acquire::Retries=2', *a)
+def liste():
+    l = glob.glob('/var/lib/apt/lists/*Packages*')
+    if not l or time.time() - max(map(os.path.getmtime, l)) > 86400: return apt('update', '-qq') == 0
+    return True
+def paketler(l):
+    if not l or not all(PAKET.match(p) for p in l): cik('Geçersiz paket adı')
+    return l
+# ---- geri yükleme noktaları
+HARIC = ('etc/shadow', 'etc/passwd', 'etc/group', 'etc/gshadow', 'etc/subuid', 'etc/subgid', 'etc/machine-id', 'etc/fstab', 'etc/hostname', 'etc/resolv.conf', 'etc/sudoers.d', 'etc/sudoers')
+def yuklu(): return {x.split('\t')[0] for x in cikti('dpkg-query', '-W', '-f', '${Package}\t${db:Status-Status}\n').splitlines() if x.endswith('\tinstalled')}
+def nokta(ad, oto=False):
+    os.makedirs(N, 0o755, exist_ok=True); i = time.strftime('%Y%m%d-%H%M%S'); d = os.path.join(N, i); os.mkdir(d, 0o700)
+    open(d + '/paketler', 'w').write('\n'.join(sorted(yuklu())))
+    with tarfile.open(d + '/dosyalar.tar.gz', 'w:gz', compresslevel=3) as t:
+        t.add('/etc', 'etc', filter=lambda m: None if any(m.name.rstrip('-') == h or m.name.startswith(h + '/') for h in HARIC) else m)
+        for p in ['/usr/lib/fatem', *glob.glob('/usr/bin/fatem-*'), *glob.glob('/usr/share/applications/fatem*')]: t.add(p, p[1:])
+    json.dump(dict(ad=ad[:80], zaman=int(time.time()), oto=oto, surum=open('/usr/lib/fatem/surum').read().strip()), open(d + '/bilgi.json', 'w'), ensure_ascii=False); l = sorted(os.listdir(N))
+    otolar = [x for x in l if bilgi(x).get('oto')]
+    for x in otolar[:-6]: shutil.rmtree(os.path.join(N, x))
+    return i
+def bilgi(i):
+    try: return json.load(open(os.path.join(N, i, 'bilgi.json')))
+    except (OSError, ValueError): return {}
+def a_nokta_olustur(a): print(nokta(' '.join(a) or 'Elle oluşturuldu'))
+def a_nokta_liste(a): print(json.dumps([dict(bilgi(i), id=i) for i in sorted(os.listdir(N), reverse=True) if bilgi(i)] if os.path.isdir(N) else [], ensure_ascii=False))
+def nokta_yolu(a):
+    if len(a) != 1 or not re.match(r'^\d{8}-\d{6}$', a[0]) or not bilgi(a[0]): cik('Nokta bulunamadı')
+    return os.path.join(N, a[0])
+def a_nokta_sil(a): shutil.rmtree(nokta_yolu(a))
+def a_nokta_don(a):
+    d = nokta_yolu(a); eski = set(open(d + '/paketler').read().split()); simdi = yuklu(); adim(5, 'Karşılaştırılıyor')
+    sil = [p for p in sorted(simdi - eski) if not p.startswith(('linux-', 'fatem'))]; kur = sorted(eski - simdi)
+    if sil:
+        gid = set(re.findall(r'^(?:Remv|Purg) (\S+)', cikti('apt-get', '-s', 'purge', *sil), re.M))
+        if gid & eski: cik('Bu noktaya güvenle dönülemiyor: ' + ', '.join(sorted(gid & eski)[:3]))
+        adim(20, 'Sonradan kurulan programlar kaldırılıyor')
+        if subprocess.run(['apt-get', '-y', 'purge', *sil], env=ORT, stdout=subprocess.DEVNULL).returncode: cik('Programlar kaldırılamadı')
+    if kur: adim(55, 'Kaldırılmış programlar geri kuruluyor'); liste(); subprocess.run(['apt-get', '-y', '--no-install-recommends', 'install', *kur], env=ORT, stdout=subprocess.DEVNULL)
+    adim(80, 'Ayarlar geri yükleniyor')
+    with tarfile.open(d + '/dosyalar.tar.gz') as t: t.extractall('/', filter='tar')
+    os.sync(); adim(100, 'Geri yüklendi')
+# ---- programlar
+def a_liste_guncelle(a): sys.exit(0 if apt('update', '-qq') == 0 else 1)
+def a_kur(a): paketler(a); liste(); nokta(' '.join(a) + ' öncesi', True); sys.exit(apt('install', '--no-install-recommends', *a))
+def a_kaldir(a): sys.exit(apt('remove', *paketler(a)))
+def a_yukselt(a): sys.exit(apt('update') or nokta('Program güncellemesi öncesi', True) and 0 or apt('upgrade'))
+FF = '[Desktop Entry]\nType=Application\nName=Mozilla Firefox\nExec=/opt/firefox/firefox %u\nIcon=/opt/firefox/browser/chrome/icons/default/default128.png\nCategories=Network;WebBrowser;\nMimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\nStartupWMClass=firefox\n'
+def a_katalog(a):
+    p = katalog.K.get(a[0] if a else '')
+    if not p: cik('Program listede yok')
+    if p.get('i386') and 'i386' not in cikti('dpkg', '--print-foreign-architectures'): kos('dpkg', '--add-architecture', 'i386'); apt('update', '-qq')
+    liste(); nokta(p['ad'] + ' öncesi', True)
+    if p['tur'] == 'apt': sys.exit(apt('install', *([] if p.get('oneri') else ['--no-install-recommends']), *p['paket'].split()))
+    t = tempfile.mkdtemp(prefix='fatem-'); os.chmod(t, 0o755); f = t + ('/paket.deb' if p['tur'] == 'deb' else '/paket.tar')
+    try:
+        if kos('curl', '-fL', '--proto', '=https', '--proto-redir', '=https', '--retry', '3', '--connect-timeout', '20', '-#', '-o', f, p['url']): cik('İndirme başarısız oldu')
+        print(f'\nİndirildi ({os.path.getsize(f) >> 20} MB). Kuruluyor...\n', flush=True)
+        if p['tur'] == 'deb': r = apt('install', '--no-install-recommends', f)
+        else:
+            r = kos('tar', '-xf', f, '-C', '/opt', '--no-same-owner')
+            if not r: open('/usr/share/applications/firefox.desktop', 'w').write(FF); kos('ln', '-sf', '/opt/firefox/firefox', '/usr/local/bin/firefox')
+    finally: shutil.rmtree(t, True)
+    sys.exit(r)
+def a_katalog_kaldir(a):
+    p = katalog.K.get(a[0] if a else '')
+    if not p: cik('Program listede yok')
+    if p['tur'] == 'tar':
+        for y in ('/opt/firefox', '/usr/share/applications/firefox.desktop', '/usr/local/bin/firefox'): shutil.rmtree(y, True) if os.path.isdir(y) else os.path.lexists(y) and os.remove(y)
+    else: sys.exit(apt('remove', *p['paket'].split()))
+# ---- sistem
+def a_guc(a): sys.exit(kos('systemctl', a[0]) if a and a[0] in ('poweroff', 'reboot') else 2)
+def a_ag(a): sys.exit(kos('systemctl', 'restart', 'systemd-networkd'))
+def a_saat_dilimi(a):
+    if len(a) != 1 or a[0] not in cikti('timedatectl', 'list-timezones').split(): cik('Saat dilimi yok')
+    sys.exit(kos('timedatectl', 'set-timezone', a[0]))
+def a_saat(a):
+    if len(a) != 1 or not re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$', a[0]): cik('Tarih biçimi yanlış')
+    kos('timedatectl', 'set-ntp', 'false'); sys.exit(kos('date', '-s', a[0], stdout=subprocess.DEVNULL))
+def a_ortak(a): os.execve('/usr/lib/fatem/ortak-klasor', ['ortak-klasor'], dict(ORT, SUDO_UID=str(K.pw_uid)))
+def klavye(l, v): open('/etc/default/keyboard', 'w').write(f'XKBMODEL="pc105"\nXKBLAYOUT="{l}"\nXKBVARIANT="{v}"\nBACKSPACE="guess"\n')
+def a_klavye(a):
+    if not a or not re.match(r'^[a-z]{2,5}$', a[0]) or (len(a) > 1 and not re.match(r'^[A-Za-z0-9_\-]{0,20}$', a[1])): cik('Klavye yok')
+    klavye(a[0], a[1] if len(a) > 1 else ''); p = D + '/bios.json'
+    if os.path.exists(p): j = json.load(open(p)); j['klavye'] = 'Dile göre'; json.dump(j, open(p, 'w'), ensure_ascii=False)
+def a_dil(a):
+    d = diller.D.get(a[0] if a else '')
+    if not d: cik('Dil yok')
+    adim(10, 'Dil ekleniyor'); y = d['yerel']; s = open('/etc/locale.gen').read() if os.path.exists('/etc/locale.gen') else ''
+    if y + ' UTF-8' not in s.splitlines(): open('/etc/locale.gen', 'a').write(f'\n{y} UTF-8\n')
+    if y.lower().replace('utf-8', 'utf8') not in cikti('locale', '-a').lower().splitlines(): subprocess.run(['locale-gen', y], env=ORT, stdout=subprocess.DEVNULL)
+    open('/etc/default/locale', 'w').write(f'LANG={y}\n'); open(D + '/dil', 'w').write(a[0] + '\n')
+    if canli() or '--paketsiz' in a: adim(100, 'Tamam'); return
+    import socket
+    try: socket.getaddrinfo('archive.ubuntu.com', 80)
+    except OSError: cik('Çeviriler indirilemedi. İnternet bağlantısını denetle.')
+    adim(30, 'Çeviriler indiriliyor'); liste(); v = set(cikti('apt-cache', 'pkgnames').split()); p = [x for x in (f"language-pack-{d['paket']}", f"language-pack-gnome-{d['paket']}", *d.get('yazi', '').split()) if x in v]
+    r = subprocess.run(['apt-get', '-y', '-o', 'Acquire::http::Timeout=25', '-o', 'DPkg::Lock::Timeout=120', '--no-install-recommends', 'install', *p], env=ORT, stdout=subprocess.DEVNULL).returncode if p else 0
+    if a[0] not in ('tr', 'en') and not os.path.exists(D + '/dil-tam'):       # ISO'da çıkarılmış uygulama çevirilerini geri getir
+        adim(70, 'Uygulama çevirileri indiriliyor'); u = [x for x in ('thunar-data', 'mousepad', 'ristretto', 'xfce4-taskmanager', 'galculator', 'libxfce4ui-common', 'libexo-common', 'xarchiver') if x in yuklu()]
+        if subprocess.run(['apt-get', '-y', '--reinstall', 'install', *u], env=ORT, stdout=subprocess.DEVNULL).returncode == 0: open(D + '/dil-tam', 'w').close()
+    if r: cik('Çeviriler indirilemedi. İnternet bağlantısını denetle.')
+    adim(100, 'Tamam')
+def a_parola(a):          # girdi: eski\nyeni.  İlk kurulumda eski sorulmaz
+    import warnings; warnings.simplefilter('ignore'); import crypt, spwd, hmac
+    e, _, y = sys.stdin.read(400).partition('\n'); y = y.rstrip('\n')
+    if len(y) < 4 or '\n' in y: cik('Yeni parola en az 4 karakter olmalı')
+    if not os.path.exists(D + '/ilk'):
+        h = spwd.getspnam(K.pw_name).sp_pwdp
+        if not hmac.compare_digest(crypt.crypt(e, h) or '', h): time.sleep(2); cik('Şu anki parola yanlış')
+    sys.exit(subprocess.run(['chpasswd'], input=f'{K.pw_name}:{y}', text=True, env=ORT).returncode)
+def a_ilk_bitti(a):
+    if os.path.exists(D + '/ilk'): os.remove(D + '/ilk')
+def a_disk_kur(a):
+    if not canli(): cik('FATEM OS zaten kurulu')
+    if len(a) != 1 or not re.match(r'^/dev/[a-z0-9]+$', a[0]): cik('Disk bulunamadı')
+    os.execve('/usr/lib/fatem/kur-motor', ['kur-motor', a[0]], ORT)
+def a_geri_al(a): os.execve('/usr/lib/fatem/geri-al', ['geri-al'], ORT)
+# ---- internetten güncelleme: yalnızca /usr/lib/fatem/kaynak içindeki resmî adres
+def al(u, f=None):
+    if not u.startswith('https://'): cik('Güncelleme adresi güvenli değil')
+    r = subprocess.run(['curl', '-fsSL', '--proto', '=https', '--proto-redir', '=https', '--max-filesize', '900M', '--connect-timeout', '20', *(['-o', f] if f else []), u], env=ORT, capture_output=True)
+    if r.returncode: cik('Güncelleme adresine ulaşılamadı')
+    return r.stdout
+def num(v): return [int(x) for x in re.findall(r'\d+', v)]
+def a_net_guncelle(a):
+    if canli(): cik('FATEM OS diske kurulu değil')
+    adim(1, 'Güncelleme indiriliyor'); j = json.loads(al(open('/usr/lib/fatem/kaynak').read().strip()))
+    if num(j['surum']) <= num(open('/usr/lib/fatem/surum').read()): cik('En yeni sürümü kullanıyorsun')
+    t = tempfile.mkdtemp(prefix='fatem-'); f = t + '/g.fatem'; al(j['url'], f)
+    if hashlib.sha256(open(f, 'rb').read()).hexdigest() != j['sha256'].lower(): shutil.rmtree(t); cik('İndirilen dosya bozuk')
+    r = kos('bash', f); shutil.rmtree(t, True); sys.exit(r)
+if __name__ == '__main__':
+    os.umask(0o022); os.chdir('/')
+    if not sys.stdout.isatty():                 # pencereden çağrıldı: konsoldan kop, yoksa apt/dpkg arka planda durdurulur (SIGTTOU)
+        try: os.setsid()
+        except OSError:
+            p = os.fork()
+            if p:
+                import signal; [signal.signal(x, lambda *_: os.killpg(p, signal.SIGTERM)) for x in (signal.SIGTERM, signal.SIGINT)]; sys.exit(os.waitstatus_to_exitcode(os.waitpid(p, 0)[1]) & 255)
+            os.setsid()
+        if sys.argv[1:2] != ['parola']: os.dup2(os.open('/dev/null', os.O_RDONLY), 0)
+    f = globals().get('a_' + sys.argv[1].replace('-', '_')) if len(sys.argv) > 1 else None
+    if os.geteuid() or not f: cik('Kullanım: yetki <işlem>')
+    f(sys.argv[2:])

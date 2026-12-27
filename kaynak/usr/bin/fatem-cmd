@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+# FATEM OS - Komut İstemi penceresi.  fatem-cmd [komut...]
+import gi, sys, os
+gi.require_version('Gtk', '3.0'); gi.require_version('Vte', '2.91')
+from gi.repository import Gtk, Gdk, GLib, Vte, Pango
+GLib.set_prgname('fatem-cmd')
+def renk(s): c = Gdk.RGBA(); c.parse(s); return c
+w = Gtk.Window(title='Komut İstemi'); w.set_icon_name('fatem-cmd'); v = Vte.Terminal()
+v.set_font(Pango.FontDescription('DejaVu Sans Mono 11')); v.set_size(90, 26); v.set_scrollback_lines(9000)
+v.set_colors(renk('#cccccc'), renk('#000000'), None); v.set_cursor_shape(Vte.CursorShape.UNDERLINE); v.set_bold_is_bright(True)
+def tus(_, e):
+    c = e.state & Gdk.ModifierType.CONTROL_MASK; k = Gdk.keyval_name(e.keyval).lower()
+    if c and k == 'v': v.paste_clipboard(); return True
+    if c and k == 'c' and v.get_has_selection(): v.copy_clipboard_format(Vte.Format.TEXT); v.unselect_all(); return True
+def fare(_, e):          # sağ tık: seçiliyse kopyala, değilse yapıştır (gerçek CMD gibi)
+    if e.button == 3:
+        if v.get_has_selection(): v.copy_clipboard_format(Vte.Format.TEXT); v.unselect_all()
+        else: v.paste_clipboard()
+        return True
+v.connect('key-press-event', tus); v.connect('button-press-event', fare); v.connect('child-exited', lambda *a: Gtk.main_quit())
+v.connect('window-title-changed', lambda t: w.set_title(t.get_window_title() or 'Komut İstemi'))
+b = Gtk.Box(); b.pack_start(v, True, True, 0); b.pack_start(Gtk.Scrollbar(orientation=1, adjustment=v.get_vadjustment()), False, False, 0)
+w.add(b); w.connect('destroy', Gtk.main_quit); a = sys.argv[1:]
+dizin = os.path.expanduser('~')
+if a[:1] == ['--dizin']: dizin = a[1]; a = a[2:]
+v.spawn_async(Vte.PtyFlags.DEFAULT, dizin, ['/usr/bin/python3', '/usr/lib/fatem/cmd.py'] + (['-k'] + a if a else []), None, 0, None, None, -1, None, None)
+w.show_all(); v.grab_focus(); Gtk.main()

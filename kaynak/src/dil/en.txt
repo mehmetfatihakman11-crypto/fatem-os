@@ -1,0 +1,547 @@
+Tamam|OK
+İptal|Cancel
+Vazgeç|Cancel
+Evet|Yes
+Aç|Open
+Ağ|Network
+Ara|Search
+Çalıştır|Run
+Çalıştır...|Run...
+Açılacak programın, klasörün, belgenin veya internet sitesinin adını yazın.|Type the name of a program, folder, document or website to open.
+Bilgisayar kapatılsın mı?\nKaydedilmemiş çalışmalar kaybolur.|Shut down the computer?\nUnsaved work will be lost.
+Bilgisayar yeniden başlatılsın mı?\nKaydedilmemiş çalışmalar kaybolur.|Restart the computer?\nUnsaved work will be lost.
+Yeniden Adlandır|Rename
+Yeniden adlandır|Rename
+Yeni ad:|New name:
+Geri Dönüşüm Kutusu|Recycle Bin
+İçindeki her şey kalıcı olarak silinsin mi?|Permanently delete everything in it?
+Bilgisayar|Computer
+Masaüstünü göster|Show desktop
+FATEM OS diske kurulu değil|FATEM OS is not installed
+FATEM OS diske kurulu değil.|FATEM OS is not installed to disk.
+İndirdiğin programlar bilgisayar kapanınca silinir. Kurmak için buraya tıkla.|Programs you download will be erased at shutdown. Click here to install.
+Yenilikleri görmek için buraya tıkla.|Click here to see what's new.
+FATEM OS {} kuruldu|FATEM OS {} installed
+Parolan hâlâ "fatem"|Your password is still "fatem"
+Güvenliğin için değiştirmeni öneririz. Değiştirmek için buraya tıkla.|We recommend changing it for your security. Click here to change it.
+Masaüstü|Desktop
+Belgelerim|My Documents
+Denetim Masası|Control Panel
+İnternet|Internet
+Komut İstemi|Command Prompt
+Sil|Delete
+{} öğe Geri Dönüşüm Kutusu'na gönderilsin mi?|Move {} item(s) to the Recycle Bin?
+Başlat|Start
+Programları ve dosyaları ara|Search programs and files
+Belgeler|Documents
+Resimler|Pictures
+Müzik|Music
+Videolar|Videos
+İndirilenler|Downloads
+FATEM Asistan|FATEM Assistant
+Oyun Merkezi|Game Center
+FATEM Update|FATEM Update
+Görev Yöneticisi|Task Manager
+Kapat|Shut down
+Oyunlar|Games
+Resim ve Grafik|Graphics
+Ses ve Video|Sound & Video
+Ofis|Office
+Geliştirme|Programming
+Donatılar|Accessories
+Ayarlar|Settings
+Sistem|System
+Diğer|Other
+◂  Geri|◂  Back
+▸  Tüm Programlar|▸  All Programs
+Geri|Back
+İleri|Next
+Görev Çubuğu|Taskbar
+Ses|Sound
+Ortak klasör bağlandı|Shared folder connected
+Hoş geldiniz|Welcome
+FATEM OS Hoş geldiniz|Welcome to FATEM OS
+Ortak Klasör|Shared Folder
+FATEM OS'u Diske Kur|Install FATEM OS
+İşlemci|Processor
+Bellek|Memory
+Geri Dönüşüm Kutusu'nu boşalt|Empty Recycle Bin
+Özellikler|Properties
+Yenile|Refresh
+Yeni|New
+Komut penceresini burada aç|Open command window here
+Araçlar|Gadgets
+Simgeleri yeniden diz|Arrange icons
+Ekran çözünürlüğü|Screen resolution
+Kişiselleştir|Personalize
+Kilitle|Lock
+Yeniden başlat|Restart
+Masaüstünü yeniden yükle|Reload desktop
+Masaüstüne kısayol oluştur|Create desktop shortcut
+Dosyalar|Files
+Tarih ve saat ayarları|Date and time settings
+Sustur|Mute
+Ağ ayarları|Network settings
+Windows ile paylaşılan: |Shared with Windows: 
+Görev çubuğundan kaldır|Unpin from taskbar
+Görev çubuğuna sabitle|Pin to taskbar
+Pencereyi kapat|Close window
+Tüm pencereleri kapat|Close all windows
+Silinemedi|Could not delete
+Klasör|Folder
+Metin Belgesi|Text Document
+Toplu iş dosyası (.bat)|Batch file (.bat)
+Saat|Clock
+Takvim|Calendar
+İşlemci ve bellek|Processor and memory
+İnternet bağlantısı yok.\nVirtualBox > Ayarlar > Ağ > NAT|No internet connection.\nVirtualBox > Settings > Network > NAT
+Bağlı\nIP: |Connected\nIP: 
+Yeni klasör|New folder
+Yeni Metin Belgesi.txt|New Text Document.txt
+@echo off\necho Merhaba FATEM\npause\n|@echo off\necho Hello FATEM\npause\n
+1.  VirtualBox penceresinde Aygıtlar > Paylaşılan Klasörler > Paylaşılan Klasör Ayarları'nı aç.|1.  In the VirtualBox window open Devices > Shared Folders > Shared Folders Settings.
+2.  Sağdaki + düğmesine bas ve Windows'taki klasörü seç.|2.  Press the + button on the right and choose the Windows folder.
+3.  "Kalıcı Yap" kutusunu işaretle, Tamam'a bas.|3.  Tick "Make Permanent" and press OK.
+4.  15 saniye içinde masaüstünde Ortak Klasör simgesi çıkar.|4.  A Shared Folder icon appears on the desktop within 15 seconds.
+Çeviriler internetten indirilir. Değişiklik, oturum yeniden açılınca görünür.|Translations are downloaded from the internet. The change shows after a restart.
+Klavyeyi de bu dile göre ayarla|Also set the keyboard for this language
+Uygula|Apply
+Şimdi yeniden başlat|Restart now
+Dil ve Klavye|Language and Keyboard
+Dil ve klavye|Language and keyboard
+Dil ara|Search languages
+Programlar|Programs
+Kullanıcı|User
+Kişiselleştirme|Personalization
+Görüntü|Display
+Geri Yükleme|Restore
+Tarih ve Saat|Date and Time
+Tarih ve saat|Date and time
+FATEM OS, Linux çekirdeği ve Ubuntu paketleri üzerine kuruludur.|FATEM OS is built on the Linux kernel and Ubuntu packages.
+VirtualBox penceresini büyüttüğünde çözünürlük kendiliğinden uyar. Uymazsa VirtualBox menüsünden Görünüm > Konuk Ekranını Otomatik Boyutlandır seçeneğini aç. BIOS'ta sabit bir çözünürlük seçtiysen otomatik uyum kapanır.|The resolution follows the VirtualBox window. If it does not, turn on View > Auto-resize Guest Display in VirtualBox. A fixed resolution chosen in the BIOS turns this off.
+Duvar kâğıdı|Wallpaper
+Kendi resmini kullanmak için Resimler klasörüne koy, burada görünür.|To use your own picture, put it in the Pictures folder and it appears here.
+Cam rengi|Glass color
+Bildirimler|Notifications
+Sağ altta bildirim göster|Show notifications in the corner
+Saat, takvim ve işlemci araçları için masaüstüne sağ tıkla > Araçlar.|For clock, calendar and processor gadgets right-click the desktop > Gadgets.
+Ses düzeyi|Volume
+Sesi dene|Test sound
+Kaydedildi.|Saved.
+Saat dilimi|Time zone
+Ağ ve internet|Network and internet
+Yeniden bağlan|Reconnect
+Bağlantıyı sına|Test connection
+Program indirmek ve kaldırmak için FATEM Mağaza'yı aç.|Open FATEM Store to download and remove programs.
+FATEM Mağaza|FATEM Store
+Kurulu programları güncelle|Update installed programs
+Adı kaydet|Save name
+Seç|Select
+Resmi değiştir...|Change picture...
+Resim seç|Choose a picture
+Parola|Password
+Parola (tekrar)|Password (again)
+Şu anki parola|Current password
+Yeni parola|New password
+Yeni parola (tekrar)|New password (again)
+İlk parolan: fatem|Your first password: fatem
+Parolayı değiştir|Change password
+Bilgisayar açılınca parola sor|Ask for password at startup
+Boşta kalınca kilitle:|Lock when idle:
+Şimdi kilitle|Lock now
+Windows'taki bir klasörü FATEM içinde kullanabilirsin.|You can use a Windows folder inside FATEM.
+Şimdi denetle|Check now
+Geri yükleme noktaları|Restore points
+Program kurmadan önce kendiliğinden nokta oluşturulur. Geri dönünce sonradan kurulan programlar kalkar, belgelerine dokunulmaz.|A point is created automatically before each installation. Going back removes programs installed later and does not touch your documents.
+Oluşturuluyor...|Creating...
+Oluşturuldu.|Created.
+Elle oluşturuldu|Created manually
+Bu noktaya dönülsün mü?|Go back to this point?
+Bu noktadan sonra kurulan programlar kaldırılır.|Programs installed after this point will be removed.
+Geri yükleniyor, bekle...|Restoring, please wait...
+Geri yüklendi. Bilgisayarı yeniden başlat.|Restored. Restart the computer.
+Yeni nokta oluştur|Create new point
+Seçilene dön|Go back to selected
+Henüz nokta yok.|No restore points yet.
+Önce listeden bir nokta seç.|Select a point from the list first.
+ - Denetim Masası| - Control Panel
+Sürüm |Version 
+Şu anki parola yanlış.|The current password is wrong.
+Yeni parola en az 4 karakter olmalı ve iki kutuda aynı yazılmalı.|The password must have at least 4 characters and match in both boxes.
+Parola değiştirildi.|Password changed.
+Değiştirilemedi.|Could not be changed.
+Kapalı|Off
+{} dakika|{} minutes
+Olmadı.|Failed.
+Bilgisayar adı|Computer name
+{} ({} çekirdek)|{} ({} cores)
+Bellek (RAM)|Memory (RAM)
+Disk (C:)|Disk (C:)
+{} GB boş, toplam {} GB|{} GB free of {} GB
+Sistem türü|System type
+64 bit|64-bit
+Çekirdek|Kernel
+Durum|Status
+Tarihi GG.AA.YYYY SS:DD biçiminde yaz.|Type the date as DD.MM.YYYY HH:MM.
+Bağdaştırıcı|Adapter
+Ağ geçidi|Gateway
+Bağlı: |Connected: 
+Paylaşılan klasör bulunamadı.|No shared folder found.
+Bu özellik yalnızca VirtualBox içinde çalışır.|This feature only works inside VirtualBox.
+Olmadı. İnternet bağlantısını denetle.|Failed. Check the internet connection.
+Tamam. Yeni dil, bilgisayar yeniden başlayınca her yerde görünür.|Done. The new language appears everywhere after a restart.
+Kurulu değil, ISO üzerinden çalışıyor|Not installed, running from the ISO
+Diske kurulu|Installed
+Bağlı|Connected
+Bağlı değil|Not connected
+IP adresi|IP address
+Hazırlanıyor...|Preparing...
+Sonra|Later
+FATEM OS {} güncellemesi|FATEM OS {} update
+Şu anki sürüm: {}|Current version: {}
+Şu anki sürüm: |Current version: 
+Yalnızca güvendiğin yerden aldığın güncellemeleri kur. Programların ve dosyaların silinmez.|Only install updates from a source you trust. Your programs and files are kept.
+Kur|Install
+FATEM güncellemesi|FATEM update
+Programların ve dosyaların kalır, yalnızca FATEM'in kendi parçaları eski hâline döner.|Your programs and files stay. Only FATEM's own parts go back.
+Bu sürümdeki yenilikler|What's new in this version
+Güncellemeler denetleniyor...|Checking for updates...
+Dosyadan güncelle...|Update from file...
+Programları güncelle|Update programs
+Adres https:// ile başlamalı|The address must start with https://
+Adrese ulaşılamadı|Could not reach the address
+Geçersiz dosya|Invalid file
+Bu bir FATEM OS güncellemesi değil veya dosya eksik inmiş.|This is not a FATEM OS update, or the download is incomplete.
+FATEM OS diske kurulu değil. Güncelleme bilgisayar kapanınca silinir, önce diske kurmalısın.|FATEM OS is not installed to disk. The update would be lost at shutdown, so install first.
+Diske kur|Install to disk
+Güncelleme dosyasını seç|Choose the update file
+FATEM OS {} sürümüne dönülsün mü?|Go back to FATEM OS {}?
+Geri dönülüyor|Going back
+Eski sürüme dön|Go back to old version
+Güncelleme sunucusuna şu anda ulaşılamıyor.|The update server cannot be reached right now.
+Yeni sürüm var|New version available
+Yeni sürüm var: {}|New version available: {}
+FATEM OS {} hazır. Başlat > FATEM Update ile kurabilirsin.|FATEM OS {} is ready. Install it from Start > FATEM Update.
+FATEM OS {} hazır. Kurmak için buraya tıkla.|FATEM OS {} is ready. Click here to install it.
+Olmadı: |Failed: 
+En yeni sürümü kullanıyorsun.|You have the latest version.
+Güncellemeyi indir ve kur|Download and install update
+<span size="x-large" weight="bold">FATEM Mağaza</span>\n<span size="small">Programı seç, indir, masaüstünden aç.</span>|<span size="x-large" weight="bold">FATEM Store</span>\n<span size="small">Choose a program, download it, open it from the desktop.</span>
+Program ara (Enter: tüm depoda ara)|Search programs (Enter: search everything)
+Depoda aranıyor...|Searching...
+{} sonuç|{} results
+Listede olmayan programlar için adını yazıp Enter'a bas.|For programs not listed here, type the name and press Enter.
+Kaldır|Remove
+İndir|Download
+Program listesi ilk kez indiriliyor, biraz sürebilir...|Downloading the program list for the first time, this may take a while...
+Parola yanlış.|Wrong password.
+Çok fazla yanlış deneme. 15 saniye bekle.|Too many wrong attempts. Wait 15 seconds.
+Caps Lock açık|Caps Lock is on
+Parolan: fatem   (Denetim Masası > Kullanıcı bölümünden değiştirebilirsin)|Your password: fatem   (change it in Control Panel > User)
+<span size='x-large' weight='bold'>FATEM OS'u kur</span>|<span size='x-large' weight='bold'>Install FATEM OS</span>
+Kurduktan sonra indirdiğin programlar ve dosyaların bilgisayar kapansa da kalır.|After installing, your programs and files stay even when the computer is off.
+FATEM OS bu bilgisayara zaten kurulu.|FATEM OS is already installed on this computer.
+Bu diskteki her şeyin silineceğini anladım.|I understand that everything on this disk will be erased.
+Uygun disk bulunamadı. VirtualBox ayarlarından en az 6 GB (Chrome için 20 GB önerilir) sanal disk ekle.|No suitable disk found. Add a virtual disk of at least 6 GB (20 GB recommended for Chrome) in VirtualBox settings.
+<b>Kurulum tamamlandı.</b> Yeniden başlatınca FATEM OS diskten açılır. ISO açılırsa VirtualBox'ta Aygıtlar > Optik Sürücüler > diski kaldır.|<b>Installation complete.</b> After a restart FATEM OS starts from the disk. If the ISO starts again, remove it in VirtualBox under Devices > Optical Drives.
+Kurulacak disk:|Disk to install on:
+Kurulum başarısız: |Installation failed: 
+Yılan|Snake
+Puan: {}|Score: {}
+Rekor: {}|Best: {}
+Devam için Boşluk|Press Space to continue
+Başlamak için ok tuşlarından birine bas|Press an arrow key to start
+Oyun bitti|Game over
+Duraklatıldı|Paused
+Adını yaz.|Type your name.
+Adın|Your name
+Bitir|Finish
+Hesabını oluştur|Create your account
+Bu parola kilit ekranında ve sistem değişikliklerinde sorulur. Unutma!|This password is asked on the lock screen and for system changes. Don't forget it!
+Görünümünü seç|Choose your look
+Bunları sonra Denetim Masası'ndan değiştirebilirsin.|You can change these later in the Control Panel.
+FATEM OS'u bu bilgisayara kurabilir veya önce deneyebilirsin. Denerken yaptıkların kapanınca silinir.|You can install FATEM OS on this computer or try it first. What you do while trying is erased at shutdown.
+FATEM OS'u kur|Install FATEM OS
+Önce denemek istiyorum|I want to try it first
+Birkaç dakika sürebilir. Dil dosyaları internetten indirilir.|This may take a few minutes. Language files are downloaded from the internet.
+Yaz: chrome indir, sesi 40 yap...|Type: download chrome, volume 40...
+Merhaba {}! Ne yapayım? "Yardım" yazarsan örnekleri gösteririm.|Hi {}! What can I do? Type "help" to see examples.
+Bir şeyler ters gitti, başka türlü yazar mısın?|Something went wrong. Could you write it differently?
+Yardım|Help
+Pencere efektlerini kapatır, oyunlara daha çok güç kalır|Turns off window effects to leave more power for games
+Ekran kartı denetleniyor...|Checking graphics...
+Ekran kartı bilgisi alınamadı.|Could not read graphics information.
+Oyun Modu|Game Mode
+3D hızlandırma kapalı: hafif oyunlar çalışır. Açmak için FATEM'i kapat ve Windows'ta FATEM-Oyun-Ayari.bat dosyasını çalıştır.|3D acceleration is off: light games work. To turn it on, shut down FATEM and run FATEM-Oyun-Ayari.bat in Windows.
+3D hızlandırma açık: {}|3D acceleration is on: {}
+FATEM ile gelir|Comes with FATEM
+Mayın Tarlası|Mines
+Solitaire|Solitaire
+Oyna|Play
+Bunu anlayamadım. İnternette arayayım mı?|I didn't understand that. Search the web?
+Bir şey yaz, yardım edeyim.|Type something and I'll help.
+Rica ederim!|You're welcome!
+Ben FATEM Asistan. İnternetsiz çalışırım, yazdıkların bilgisayarından çıkmaz.|I'm FATEM Assistant. I work offline and what you type stays on your computer.
+Zamanı geldi!|Time's up!
+Ekran kilitleniyor.|Locking the screen.
+Bilgisayar yeniden başlatılsın mı?|Restart the computer?
+Bilgisayar kapatılsın mı?|Shut down the computer?
+Geri yükleme noktası oluşturuluyor. Denetim Masası > Geri Yükleme bölümünde görebilirsin.|Creating a restore point. You can see it in Control Panel > Restore.
+Yeni sürüm denetleniyor.|Checking for a new version.
+Ekran görüntüsü alınıyor.|Taking a screenshot.
+Dil ayarları açılıyor.|Opening language settings.
+Kişiselleştirme açılıyor.|Opening personalization.
+En fazla 24 saat sonrasına hatırlatabilirim.|I can remind you up to 24 hours ahead.
+Ses kapatıldı.|Sound muted.
+Ses artırıldı.|Volume up.
+Ses azaltıldı.|Volume down.
+Oyun Modu açıldı.|Game Mode is on.
+Oyun Modu kapatıldı.|Game Mode is off.
+Google'da ara|Search Google
+Claude'a sor|Ask Claude
+Merhaba {}! Program açabilir, indirebilir, sesi ayarlayabilir, dosya bulabilirim.|Hello {}! I can open and download programs, set the volume and find files.
+Şunları deneyebilirsin:|You can try:
+Tamam, {} sonra hatırlatacağım: {}|OK, I'll remind you in {}: {}
+Sıfıra bölünemez.|Cannot divide by zero.
+İnternette aranıyor: {}|Searching the web: {}
+"{}" hazır listede yok.|"{}" is not on the ready list.
+Mağazada ara|Search the store
+Hatırlatma|Reminder
+Ses %{} yapıldı.|Volume set to {}%.
+Boş disk: {} GB|Free disk: {} GB
+{} kaldırılsın mı?|Remove {}?
+{} dosya buldum:|I found {} file(s):
+"{}" adında dosya bulamadım.|I couldn't find a file named "{}".
+{} açılıyor.|Opening {}.
+Asistan ile oluşturuldu|Created with the Assistant
+Boş bellek: {} MB / {} MB|Free memory: {} MB / {} MB
+{} zaten kurulu.|{} is already installed.
+{} indiriliyor.|Downloading {}.
+{} kurulu değil.|{} is not installed.
+chrome indir|download chrome
+hesap makinesini aç|open calculator
+sesi 40 yap|volume 40
+ödev dosyasını bul|find homework
+10 dakika sonra ara ver diye hatırlat|remind me in 10 minutes to take a break
+125 * 8 kaç|125 * 8
+ekranı kilitle|lock
+geri yükleme noktası oluştur|create restore point
+youtube'u aç|open youtube
+Bu işlem sistemi değiştirecek. Devam etmek için parolanı yaz.|This will change the system. Type your password to continue.
+İnternet tarayıcısı|Web browser
+Sohbet ve sesli görüşme|Chat and voice calls
+Kod editörü|Code editor
+Video ve müzik oynatıcı|Video and music player
+Belge, tablo, sunu|Documents, spreadsheets, slides
+Fotoğraf düzenleme|Photo editing
+3D modelleme|3D modelling
+Ekran kaydı ve yayın|Screen recording and streaming
+Ses düzenleme|Audio editing
+Bazı Windows .exe programlarını açar|Opens some Windows .exe programs
+.7z arşivleri|.7z archives
+Python kodlama|Python coding
+Sürüm denetimi|Version control
+Vektör çizim|Vector drawing
+Dijital boyama|Digital painting
+Video düzenleme|Video editing
+Python öğrenmek için editör|Editor for learning Python
+Blok dünyası, ücretsiz|Block world, free
+Araba yarışı (3D, VirtualBox içinde yavaş olabilir)|Kart racing (3D, may be slow in VirtualBox)
+Platform oyunu|Platform game
+Oyun mağazası. 3D hızlandırma açık olmalı|Game store. Needs 3D acceleration
+Eski konsol oyunları (oyun dosyası sende olmalı)|Classic console games (you need your own game files)
+Eski DOS oyunları|Classic DOS games
+Hızlı nişancı oyunu, ücretsiz|Fast shooter, free
+Strateji oyunu, ücretsiz|Strategy game, free
+Motosiklet oyunu|Motorbike game
+Balon patlatma|Bubble popping
+Top yuvarlama|Ball rolling
+Oyunlara öncelik verir|Gives games priority
+Hesap Makinesi|Calculator
+Not Defteri|Notepad
+Dosya Gezgini|File Explorer
+\nBunların dışında on binlerce program için:  ara <kelime>|\nFor tens of thousands more programs:  ara <word>
+\n{} sonuç. Kurmak için:  indir <ad>|\n{} results. To install:  install <name>
+ C sürücüsündeki birimin adı FATEM\n Birim Seri Numarası: FA7E-2026\n\n {} dizini\n| Volume in drive C is FATEM\n Volume Serial Number is FA7E-2026\n\n Directory of {}\n
+ C sürücüsündeki birimin adı FATEM\n Birim Seri Numarası: FA7E-2026| Volume in drive C is FATEM\n Volume Serial Number is FA7E-2026
+{} Dosya {} bayt\n{} Dizin {} bayt boş|{} File(s) {} bytes\n{} Dir(s) {} bytes free
+kopyalandı|copied
+taşındı|moved
+{} dosya {}.|{} file(s) {}.
+Kopyalandı.|Copied.
+\nFATEM IP Yapılandırması\n|\nFATEM IP Configuration\n
+Devam etmek için Enter tuşuna basın . . .|Press Enter to continue . . .
+Program indirir ve kurar. Örnek: indir chrome|Downloads and installs a program (also: install chrome)
+İndirilebilecek hazır programları listeler|Lists ready-to-download programs
+Depoda program arar|Searches for programs
+Programı kaldırır|Removes a program
+Kurulu programları günceller|Updates installed programs
+FATEM Update penceresini açar|Opens FATEM Update
+Klasördeki dosyaları listeler|Lists files in the folder
+cd <klasör>|cd <folder>
+Klasör değiştirir|Changes folder
+Klasör oluşturur / siler|Creates / removes a folder
+Dosya kopyalar / taşır / yeniden adlandırır|Copies / moves / renames files
+Dosya siler|Deletes files
+Dosyanın içeriğini gösterir|Shows the contents of a file
+Metin arar / klasör ağacını gösterir|Finds text / shows the folder tree
+Ağ bilgisi / bağlantı testi|Network information / connection test
+Sistem bilgisi|System information
+Çalışan programlar / sonlandır|Running programs / end one
+Kapatır / yeniden başlatır|Shuts down / restarts
+Ekranı kilitler|Locks the screen
+FATEM Asistan / Oyun Merkezi|FATEM Assistant / Game Center
+Program, dosya veya site açar|Opens a program, file or website
+Linux kabuğu (tüm Linux komutları burada da çalışır)|Linux shell (all Linux commands also work here)
+'{}' iç ya da dış komut, çalıştırılabilir\nprogram ya da toplu iş dosyası olarak tanınmıyor. (Komut listesi için: help)|'{}' is not recognized as an internal or external command,\noperable program or batch file. (For a list of commands: help)
+Program listesi güncelleniyor...|Updating the program list...
+Kullanım:  indir <program>        Örnek:  indir chrome\n|Usage:  install <program>        Example:  install chrome\n
+İnternet bağlantısı yok. VirtualBox ayarlarında Ağ > "NAT" seçili olmalı.|No internet connection. In VirtualBox settings, Network must be set to "NAT".
+Geri yükleme noktası oluşturuluyor...|Creating a restore point...
+Kullanım:  kaldir <program>|Usage:  kaldir <program>
+{} kaldırılsın mı (E/H)? |Remove {} (Y/N)? 
+Kullanım:  ara <kelime>|Usage:  ara <word>
+Sonuç yok.|No results.
+Dosya Bulunamadı|File Not Found
+Sistem belirtilen yolu bulamıyor.|The system cannot find the path specified.
+Komutun sözdizimi yanlış.|The syntax of the command is incorrect.
+Sistem belirtilen dosyayı bulamıyor.|The system cannot find the file specified.
+Kullanım:  xcopy <kaynak> <hedef>|Usage:  xcopy <source> <target>
+Aynı adda bir dosya zaten var.|A file with that name already exists.
+Geçerli tarih: |The current date is: 
+Geçerli saat: |The current time is: 
+Ethernet bağdaştırıcısı {}:\n|Ethernet adapter {}:\n
+   IPv4 Adresi . . . . . . . . . . . : {}\n   Alt Ağ Maskesi. . . . . . . . . . : {}\n   Varsayılan Ağ Geçidi. . . . . . . : {}\n|   IPv4 Address. . . . . . . . . . . : {}\n   Subnet Mask . . . . . . . . . . . : {}\n   Default Gateway . . . . . . . . . : {}\n
+   Fiziksel Adres. . . . . . . . . . : {}|   Physical Address. . . . . . . . . : {}
+Kullanım:  ping [-t] [-n sayı] <adres>|Usage:  ping [-t] [-n count] <address>
+Görüntü Adı|Image Name
+BAŞARILI: İşlem sonlandırıldı.|SUCCESS: The process has been terminated.
+HATA: İşlem bulunamadı.|ERROR: The process was not found.
+Bilgisayar Adı|Computer Name
+İşletim Sistemi|Operating System
+Sistem Modeli|System Model
+Toplam Bellek|Total Memory
+Kullanılabilir Bellek|Available Memory
+{} GB boş / {} GB|{} GB free / {} GB
+IP Adresi|IP Address
+Kullanım:  shutdown /s (kapat)   /r (yeniden başlat)   /t <saniye>|Usage:  shutdown /s (shut down)   /r (restart)   /t <seconds>
+{} saniye sonra. İptal için Ctrl+C.|In {} seconds. Press Ctrl+C to cancel.
+Kapatılıyor...|Shutting down...
+Kullanım:  color <arka><yazı>   Örnek: color 0A\n 0 Siyah 1 Lacivert 2 Yeşil 3 Turkuaz 4 Kırmızı 5 Mor 6 Sarı 7 Beyaz\n 8 Gri 9 Mavi A Açık Yeşil B Açık Turkuaz C Açık Kırmızı D Pembe E Açık Sarı F Parlak Beyaz|Usage:  color <back><text>   Example: color 0A\n 0 Black 1 Blue 2 Green 3 Aqua 4 Red 5 Purple 6 Yellow 7 White\n 8 Gray 9 Light Blue A Light Green B Light Aqua C Light Red D Pink E Light Yellow F Bright White
+Kullanım:  find "metin" dosya|Usage:  find "text" file
+{} kurulu değil. Kurmak için:  indir {}|{} is not installed. To install:  install {}
+]\nHoş geldiniz. Komutlar için "help", program kurmak için örneğin "indir chrome" yazın.|]\nWelcome. Type "help" for commands, or for example "install chrome" to install a program.
+'{}' bulunamadı.|'{}' was not found.
+{} bulunamadı.|{} was not found.
+Not: FATEM OS diske kurulu değil; indirilenler yeniden başlatınca silinir. (Boş alan: {} MB)|Note: FATEM OS is not installed; downloads are erased at restart. (Free space: {} MB)
+\n{} indiriliyor...\n|\nDownloading {}...\n
+\n{} kuruldu.|\n{} is installed.
+\n{} kurulamadı.|\n{} could not be installed.
+Erişim engellendi.|Access is denied.
+ECHO açık.|ECHO is on.
+ECHO kapalı.|ECHO is off.
+Dosya kendi üzerine kopyalanamaz.|The file cannot be copied onto itself.
+{} alt dizini veya dosyası zaten var.|A subdirectory or file {} already exists.
+{} dosya silinsin mi (E/H)? |Delete {} files (Y/N)? 
+Kullanım:  taskkill /pid <no>   veya   taskkill /im <ad>|Usage:  taskkill /pid <id>   or   taskkill /im <name>
+İptal edildi.|Cancelled.
+Sistem belirtilen sürücüyü bulamıyor.|The system cannot find the drive specified.
+.exe çalıştırmak için önce:  indir wine|To run .exe files first:  install wine
+FATEM OS [Sürüm |FATEM OS [Version 
+\nFATEM OS [Sürüm |\nFATEM OS [Version 
+'{}' geçerli bir program adı değil.|'{}' is not a valid program name.
+'{}' bulunamadı. Aramak için:  ara {}|'{}' was not found. To search:  ara {}
+Artık .exe dosyalarını çift tıklayarak açmayı deneyebilirsin.|You can now try opening .exe files with a double click.
+{} üzerine yazılsın mı (E/H)? |Overwrite {} (Y/N)? 
+Bu dizin silinemez.|This directory cannot be removed.
+]\nÇekirdek: Linux |]\nKernel: Linux 
+Hata: {}|Error: {}
+ Masaüstüne kısayol eklendi.| A shortcut was added to the desktop.
+{} ve içindeki her şey silinsin mi (E/H)? |Delete {} and everything in it (Y/N)? 
+Dizin boş değil. (İçindekilerle silmek için: rd /s)|The directory is not empty. (To delete it with its contents: rd /s)
+  [kurulu]|  [installed]
+Otomatik|Automatic
+Dile göre|By language
+Bilinmiyor|Unknown
+Ana|Main
+Gelişmiş|Advanced
+Açılış|Boot
+Güvenlik|Security
+Çıkış|Exit
+Yeni saat (SS:DD)|New time (HH:MM)
+Yeni tarih (GG.AA.YYYY)|New date (DD.MM.YYYY)
+Parola belirlendi. Kaydetmek için F10.|Password set. Press F10 to save.
+[Açık]|[Enabled]
+[Kapalı]|[Disabled]
+[{} saniye]|[{} seconds]
+Kaydedilip çıkılsın mı?|Save and exit?
+Kaydetmeden çıkılsın mı?|Exit without saving?
+Geçersiz değer|Invalid value
+Parolalar aynı değil|The passwords do not match
+←→  Sekme / Değer|←→  Tab / Value
+↑↓  Öğe seç|↑↓  Select item
+Tab Sonraki sekme|Tab Next tab
+Enter  Değiştir|Enter  Change
+F9  Varsayılanlar|F9  Defaults
+F10 Kaydet ve Çık|F10 Save and Exit
+Esc Çıkış|Esc Exit
+← → veya Enter: değiştir|← → or Enter: change
+Ses Denetleyicisi|Audio Controller
+Ağ Kartı|Network Card
+Klavye Düzeni|Keyboard Layout
+Ekran Çözünürlüğü|Screen Resolution
+Bekleme Süresi|Boot Delay
+Hoş Geldiniz Ekranı|Welcome Screen
+Açılış Sesi|Startup Sound
+Değişiklikleri Kaydet ve Çık|Save Changes and Exit
+F10 ile aynı|Same as F10
+Kaydetmeden Çık|Exit Without Saving
+Esc ile aynı|Same as Esc
+Varsayılan Ayarları Yükle|Load Default Settings
+F9 ile aynı|Same as F9
+Yeniden Başlat|Restart
+Bilgisayarı Kapat|Shut Down
+Yeni parola|New password
+Parolayı tekrar yaz|Repeat password
+FATEM BIOS Ayar Programı|FATEM BIOS Setup Utility
+1. Açılış Aygıtı|1st Boot Device
+2. Açılış Aygıtı|2nd Boot Device
+Sabit Disk|Hard Disk
+DVD Sürücüsü|DVD Drive
+Açılış Parolası|Boot Password
+Parola Belirle|Set Password
+Bilgisayar açılırken bu parola sorulur|Asked when the computer starts
+Parolayı Kaldır|Remove Password
+Açılış parolasını siler|Clears the boot password
+Parolayı girin|Enter password
+Yanlış. Tekrar deneyin|Wrong. Try again
+Sistem Saati|System Time
+Enter: saati değiştir|Enter: change the time
+Sistem Tarihi|System Date
+Enter: tarihi değiştir|Enter: change the date
+Ayarlı|Set
+Yok|None
+ Evet | Yes 
+ Hayır | No 
+BIOS Sürümü|BIOS Version
+Çekirdek Sayısı|CPU Cores
+Açılış Türü|Boot Mode
+Dosya denetleniyor|Checking the file
+Yedek alınıyor|Backing up
+Dosyalar kuruluyor|Installing files
+Ayarlar yapılıyor|Applying settings
+Oyun desteği ekleniyor|Adding game support
+Güncelleme indiriliyor|Downloading the update
+Disk hazırlanıyor|Preparing the disk
+Disk biçimlendiriliyor|Formatting the disk
+Dosyalar kopyalanıyor|Copying files
+Çekirdek yükleniyor|Installing the kernel
+Açılış yükleyici kuruluyor|Installing the boot loader
+Tamamlanıyor|Finishing
+Kurulum tamamlandı|Installation complete
+Tamamlandı. Bilgisayarı yeniden başlat.|Done. Restart the computer.
+Eski dosyalar geri yükleniyor|Restoring old files
+Yeni dosyalar kaldırılıyor|Removing new files
+En yeni sürümü kullanıyorsun|You have the latest version
+Güncelleme adresine ulaşılamadı|Could not reach the update address
+İndirilen dosya bozuk|The downloaded file is damaged
