@@ -1,7 +1,7 @@
 # FATEM OS
 
-VirtualBox için hazırlanmış, Windows 7 tarzı masaüstüyle gelen ücretsiz bir işletim sistemi.
-*A free operating system for VirtualBox with a classic glass-style desktop. 100 languages.*
+Windows 7 tarzı masaüstüyle gelen, sanal makinede çalışan ücretsiz bir işletim sistemi. VirtualBox önerilir ama zorunlu değildir.
+*A free operating system for virtual machines with a classic glass-style desktop. VirtualBox is recommended, not required. 100 languages.*
 
 ## İndir / Download
 
@@ -12,6 +12,20 @@ VirtualBox için hazırlanmış, Windows 7 tarzı masaüstüyle gelen ücretsiz 
 3. `FATEM-VirtualBox-Kur.bat` dosyasını çalıştır. *(Run the .bat file. It creates and starts the virtual machine.)*
 
 Gereken / Needs: Windows 64 bit, 8 GB RAM (4 GB makineye ayrılır), 30 GB disk.
+
+## VirtualBox zorunlu mu? / Is VirtualBox required?
+
+Hayır. ISO, 64 bit bir sanal makinede açılabilir. *(No. The ISO can boot in a 64-bit virtual machine.)*
+
+| Nerede / Where | Durum / Status |
+|---|---|
+| VirtualBox | Önerilen, otomatik kurulum dosyası var · *Recommended, setup file included* |
+| QEMU | Denendi, çalışıyor · *Tested, works* |
+| VMware, Hyper-V | Sürücüleri içinde, henüz denenmedi · *Drivers included, not tested yet* |
+| Gerçek bilgisayar / Real PC | Önerilmez, denenmedi · *Not recommended, not tested* |
+
+VirtualBox dışında: yeni bir 64 bit Linux (Ubuntu) makinesi oluştur, 4 GB RAM ve 30 GB disk ver, `FATEM-OS-1.2.iso` dosyasını CD olarak tak ve başlat. Hyper-V'de Güvenli Önyükleme'yi (Secure Boot) kapat. `.bat` dosyaları yalnızca VirtualBox içindir.
+*Elsewhere: create a 64-bit Linux (Ubuntu) VM with 4 GB RAM and a 30 GB disk, attach the ISO as a CD and start it. Turn off Secure Boot in Hyper-V. The .bat files are for VirtualBox only.*
 
 ## Özellikler / Features
 
@@ -25,7 +39,7 @@ Gereken / Needs: Windows 64 bit, 8 GB RAM (4 GB makineye ayrılır), 30 GB disk.
 ## Bilmen gerekenler / Good to know
 
 - FATEM OS, Linux çekirdeği ve Ubuntu 24.04 paketleri üzerine kuruludur. Ubuntu, Canonical, Microsoft veya Oracle ile bağlantısı yoktur. *Built on Linux and Ubuntu packages. Not affiliated with Canonical, Microsoft or Oracle.*
-- Yalnızca VirtualBox için hazırlandı, gerçek bilgisayara kurma. *For VirtualBox only, do not install on a real computer.*
+- Gerçek bilgisayara kurma: Wi-Fi ve ekran kartı sürücüleri yok, diske kurulum seçilen diskteki **her şeyi siler**. *Do not install on a real computer: there are no Wi-Fi or graphics card drivers, and installing to a disk **erases everything** on it.*
 - Hile korumalı oyunlar (Valorant, Roblox gibi) çalışmaz. *Games with anti-cheat do not work.*
 - Bu bir hobi projesi. Önemli dosyalarını yedekle. *A hobby project. Back up important files.*
 
