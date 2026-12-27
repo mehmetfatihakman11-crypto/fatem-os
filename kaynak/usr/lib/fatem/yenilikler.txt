@@ -1,7 +1,6 @@
-100 dil seçeneği (Denetim Masası > Dil ve Klavye)
-Yeni sürüm çıkınca internetten haber verir, tek tıkla kurulur
-FATEM Asistan: yaz, yapsın (Win + A)
-Başlat menüsünde dosya arama
-Geri yükleme noktaları: program kurmadan önceki hâle dön
-Oyun Merkezi, Oyun Modu, Steam ve yeni oyunlar
-Daha güvenli: sistem değişiklikleri artık parola sorar
+Gerçek bilgisayar desteği (deneysel): ekran kartı ve Wi-Fi sürücüleri
+Wi-Fi penceresi: görev çubuğundaki ağ simgesine tıkla
+Pil göstergesi ve ekran parlaklığı
+Uyku ve laptop kapağını kapatma desteği
+Klavyedeki ses ve parlaklık tuşları çalışır
+Kurulum, içinde Windows veya dosya olan diski açıkça uyarır

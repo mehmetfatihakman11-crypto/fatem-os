@@ -38,6 +38,33 @@ def calistir(k):
 def cikti(k):
     try: return subprocess.run(k, shell=isinstance(k, str), capture_output=True, text=True, timeout=8).stdout.strip()
     except Exception: return ''
+def sanal():
+    'Sanal makine mi (VirtualBox, VMware, QEMU...)'
+    return cikti('systemd-detect-virt --vm') not in ('none', '')
+def _s(f):
+    try: return open(f).read().strip()
+    except OSError: return ''
+def kablosuz(): return any(os.path.exists(p + '/phy80211') for p in glob.glob('/sys/class/net/*'))
+def sinyal():
+    'Bağlı Wi-Fi gücü (0-100), bağlı değilse None'
+    for r in _s('/proc/net/wireless').splitlines()[2:]:
+        p = r.split()
+        try: q = float(p[2])
+        except (IndexError, ValueError): continue
+        if q > 0: return min(100, int(q*100/70))
+def pil():
+    '(yüzde, durum, kalan dakika) ya da None'
+    for d in sorted(glob.glob('/sys/class/power_supply/*')):
+        if _s(d + '/type') != 'Battery' or _s(d + '/scope') == 'Device' or _s(d + '/present') == '0': continue
+        g = lambda *k: next((int(x) for x in (_s(f'{d}/{a}') for a in k) if x.lstrip('-').isdigit()), 0)
+        n, t, h = g('energy_now', 'charge_now'), g('energy_full', 'charge_full'), abs(g('power_now', 'current_now')); du = _s(d + '/status'); y = g('capacity') or (100*n//t if t else 0)
+        dk = int(60*(t-n if du == 'Charging' else n)/h) if h and t and du in ('Charging', 'Discharging') else 0
+        return min(100, y), du, dk if 0 < dk < 1500 else 0
+def ekran_isigi():
+    'Parlaklık yüzdesi ya da None'
+    for d in sorted(glob.glob('/sys/class/backlight/*'), key=lambda d: {'firmware': 0, 'platform': 1}.get(_s(d + '/type'), 2)):
+        m = _s(d + '/max_brightness')
+        if m.isdigit() and int(m): return round(100*int(_s(d + '/brightness') or 0)/int(m))
 def ip():
     for r in cikti('ip -4 -o addr show scope global').splitlines():
         p = r.split(); return p[1], p[3]

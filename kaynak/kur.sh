@@ -29,8 +29,8 @@ XDG_VIDEOS_DIR="$HOME/Videolar"
 X
 C chown -R fatem:fatem /home/fatem
 C plymouth-set-default-theme fatem 2>/dev/null || { C update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/fatem/fatem.plymouth 200; C update-alternatives --set default.plymouth /usr/share/plymouth/themes/fatem/fatem.plymouth; }
-C systemctl enable fatem-post fatem-desktop systemd-networkd systemd-resolved systemd-timesyncd >/dev/null 2>&1; C systemctl set-default graphical.target >/dev/null 2>&1
-C systemctl mask grub-common grub-initrd-fallback ldconfig motd-news.timer e2scrub_reap systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer getty@tty1 plymouth-quit-wait >/dev/null 2>&1
+C systemctl enable fatem-post fatem-desktop systemd-networkd NetworkManager systemd-resolved systemd-timesyncd >/dev/null 2>&1; C systemctl set-default graphical.target >/dev/null 2>&1
+C systemctl mask grub-common grub-initrd-fallback ldconfig motd-news.timer NetworkManager-wait-online e2scrub_reap systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer getty@tty1 plymouth-quit-wait >/dev/null 2>&1
 ln -sf ../run/systemd/resolve/stub-resolv.conf $R/etc/resolv.conf
 : > $R/etc/machine-id; rm -f $R/var/lib/dbus/machine-id
 touch $R/etc/.updated $R/var/.updated

@@ -1,25 +1,23 @@
 {
- "surum": "1.2",
- "url": "https://raw.githubusercontent.com/mehmetfatihakman11-crypto/fatem-os/main/indir/FATEM-Guncelleme-1.2.run",
- "sha256": "d544a98d8f90394bfdb411b8cbd8ef303790a6d1cee95fc9451847c88b47adc6",
+ "surum": "1.3",
+ "url": "https://raw.githubusercontent.com/mehmetfatihakman11-crypto/fatem-os/main/indir/FATEM-Guncelleme-1.3.run",
+ "sha256": "b91f1cd61c96a367d388b246c754839e031a9ee65b4c1b9fa93064d71a597c46",
  "notlar": {
   "tr": [
-   "100 dil seçeneği (Denetim Masası > Dil ve Klavye)",
-   "Yeni sürüm çıkınca internetten haber verir, tek tıkla kurulur",
-   "FATEM Asistan: yaz, yapsın (Win + A)",
-   "Başlat menüsünde dosya arama",
-   "Geri yükleme noktaları: program kurmadan önceki hâle dön",
-   "Oyun Merkezi, Oyun Modu, Steam ve yeni oyunlar",
-   "Daha güvenli: sistem değişiklikleri artık parola sorar"
+   "Gerçek bilgisayar desteği (deneysel): ekran kartı ve Wi-Fi sürücüleri",
+   "Wi-Fi penceresi: görev çubuğundaki ağ simgesine tıkla",
+   "Pil göstergesi ve ekran parlaklığı",
+   "Uyku ve laptop kapağını kapatma desteği",
+   "Klavyedeki ses ve parlaklık tuşları çalışır",
+   "Kurulum, içinde Windows veya dosya olan diski açıkça uyarır"
   ],
   "en": [
-   "100 languages (Control Panel > Language and Keyboard)",
-   "Tells you when a new version is out and installs it with one click",
-   "FATEM Assistant: type it and it's done (Win + A)",
-   "File search in the Start menu",
-   "Restore points: go back to before a program was installed",
-   "Game Center, Game Mode, Steam and new games",
-   "Safer: system changes now ask for your password"
+   "Real PC support (experimental): graphics and Wi-Fi drivers",
+   "Wi-Fi window: click the network icon in the taskbar",
+   "Battery indicator and screen brightness",
+   "Sleep and laptop lid support",
+   "Volume and brightness keys work",
+   "Setup clearly warns about disks that contain Windows or files"
   ]
  }
 }

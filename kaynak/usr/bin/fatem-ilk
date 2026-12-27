@@ -5,7 +5,7 @@ sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0'); gi.requi
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
 import cairo, ortak, diller, dil
 from dil import tr_
-GLib.set_prgname('fatem-ilk'); canli = ortak.canli(); S = dict(dil=dil.KOD, ad='', duvar='/usr/share/backgrounds/fatem/1-FATEM.jpg', renk='mavi')
+_a = Gtk.Settings.get_default(); _a.set_property('gtk-theme-name', 'FATEM'); _a.set_property('gtk-icon-theme-name', 'oxygen'); GLib.set_prgname('fatem-ilk'); canli = ortak.canli(); S = dict(dil=dil.KOD, ad='', duvar='/usr/share/backgrounds/fatem/1-FATEM.jpg', renk='mavi')
 CSS = b'''.kart { background: rgba(255,255,255,.96); border-radius: 10px; padding: 26px; } .kart label { font: 10.5pt "Open Sans", sans-serif; } .kart .bas { font: bold 19pt "Open Sans", sans-serif; color: #0d4f9c; } .kart button { padding: 7px 20px; font-size: 11pt; } .kart list row { padding: 3px; }'''
 p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 900)
 w = Gtk.Window(title='FATEM OS'); w.set_decorated(False); w.fullscreen(); w.connect('delete-event', lambda *a: True); ov = Gtk.Overlay(); w.add(ov); ar = Gtk.DrawingArea(); ov.add(ar); logo = GdkPixbuf.Pixbuf.new_from_file('/usr/share/icons/hicolor/64x64/apps/fatem.png')
@@ -30,8 +30,12 @@ def s_dil():
     l.set_filter_func(lambda r: e.get_text().casefold() in r.ara); e.connect('search-changed', lambda _: (l.invalidate_filter(), next((l.select_row(r) for r in l.get_children() if e.get_text() and e.get_text().casefold() in r.ara), None))); l.select_row(sec)
     def ileri():
         r = l.get_selected_row()
-        if r: S['dil'] = r.kod; dil.yukle(r.kod); k = diller.D[r.kod]['klavye']; subprocess.run(['fatem-klavye', *k]); s_canli() if canli else s_hesap()
+        if r: S['dil'] = r.kod; dil.yukle(r.kod); k = diller.D[r.kod]['klavye']; subprocess.run(['fatem-klavye', *k]); s_ag() if ortak.kablosuz() and not ortak.ip()[1] else sonra()
     b = alt('İleri', ileri); l.connect('row-activated', lambda *a: ileri()); e.connect('activate', lambda _: ileri()); l.connect('row-selected', lambda _, r: r and b.set_label((dil.yukle(r.kod), tr_('İleri'))[1])); GLib.timeout_add(250, lambda: sec and sec.grab_focus() and False)
+def sonra(): s_canli() if canli else s_hesap()
+def s_ag():
+    import kablosuz
+    temizle('İnternete bağlan', 'Dil dosyaları ve programlar için internet gerekir. İstersen bu adımı atlayabilirsin.'); kart.pack_start(kablosuz.Liste(lambda ok: ok and b.set_label(tr_('İleri'))), True, True, 0); b = alt('Atla', sonra, s_dil)
 def s_canli():
     temizle('FATEM OS Hoş geldiniz', 'FATEM OS\'u bu bilgisayara kurabilir veya önce deneyebilirsin. Denerken yaptıkların kapanınca silinir.'); h = Gtk.Box(orientation=1, spacing=10, valign=3); kart.pack_start(h, True, True, 0)
     for m, k in (('FATEM OS\'u kur', True), ('Önce denemek istiyorum', False)): b = Gtk.Button(label=tr_(m)); b.connect('clicked', lambda _, k=k: bitir(k)); h.add(b)
@@ -74,4 +78,8 @@ def bitir(kur):
         elif kur: open('/tmp/fatem-kur-iste', 'w').close()
         GLib.idle_add(Gtk.main_quit)
     threading.Thread(target=f, daemon=True).start()
-s_dil(); w.show_all(); Gtk.main()
+def one(n=[0]):         # pencere yöneticisi geç açılırsa klavye odağını yeniden iste
+    n[0] += 1
+    if not w.is_active(): w.present()
+    return n[0] < 20 and not w.is_active()
+s_dil(); w.show_all(); GLib.timeout_add(500, one); Gtk.main()

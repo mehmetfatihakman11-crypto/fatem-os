@@ -1,0 +1,23 @@
+#!/usr/bin/python3
+# FATEM OS Wi-Fi penceresi. --tepsi: görev çubuğunun üstünde açılır, dışına tıklayınca kapanır; açıkken yeniden çağrılırsa kapatır.
+import sys, os, signal
+sys.path.insert(0, '/usr/lib/fatem')
+import gi; gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib
+from dil import tr_
+import ortak, kablosuz
+GLib.set_prgname('fatem-wifi'); tepsi = '--tepsi' in sys.argv; pf = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'fatem-wifi.pid')
+try:
+    e = int(open(pf).read())
+    if b'fatem-wifi' in open(f'/proc/{e}/cmdline', 'rb').read(): os.kill(e, signal.SIGTERM); os.remove(pf); sys.exit(0)
+except (OSError, ValueError): pass
+open(pf, 'w').write(str(os.getpid()))
+w = Gtk.Window(title='Wi-Fi', icon_name='network-wireless'); w.set_default_size(330, 400); k = Gtk.Box(orientation=1, spacing=8, border_width=14); w.add(k); k.pack_start(kablosuz.Liste(), True, True, 0)
+if tepsi:
+    b = Gtk.Button(label=tr_('Ağ ayarları')); b.connect('clicked', lambda _: (ortak.calistir(['fatem-control', 'ag']), Gtk.main_quit())); k.pack_end(b, False, False, 0)
+    w.set_decorated(False); w.set_type_hint(Gdk.WindowTypeHint.UTILITY); w.set_skip_taskbar_hint(True); w.set_keep_above(True); s = Gdk.Screen.get_default(); w.move(s.get_width()-336-8, s.get_height()-40-408); w.connect('focus-out-event', lambda *a: Gtk.main_quit())
+    p = Gtk.CssProvider(); p.load_from_data(b'window { background: #f4f8fc; border: 1px solid #5a7899; }'); w.get_style_context().add_provider(p, 900)
+else: w.set_position(1)
+w.connect('destroy', Gtk.main_quit); w.connect('key-press-event', lambda w, e: e.keyval == Gdk.KEY_Escape and Gtk.main_quit()); w.show_all(); w.present(); Gtk.main()
+try: os.remove(pf)
+except OSError: pass

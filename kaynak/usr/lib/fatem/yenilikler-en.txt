@@ -1,7 +1,6 @@
-100 languages (Control Panel > Language and Keyboard)
-Tells you when a new version is out and installs it with one click
-FATEM Assistant: type it and it's done (Win + A)
-File search in the Start menu
-Restore points: go back to before a program was installed
-Game Center, Game Mode, Steam and new games
-Safer: system changes now ask for your password
+Real PC support (experimental): graphics and Wi-Fi drivers
+Wi-Fi window: click the network icon in the taskbar
+Battery indicator and screen brightness
+Sleep and laptop lid support
+Volume and brightness keys work
+Setup clearly warns about disks that contain Windows or files

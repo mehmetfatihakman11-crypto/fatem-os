@@ -83,8 +83,15 @@ def a_katalog_kaldir(a):
         for y in ('/opt/firefox', '/usr/share/applications/firefox.desktop', '/usr/local/bin/firefox'): shutil.rmtree(y, True) if os.path.isdir(y) else os.path.lexists(y) and os.remove(y)
     else: sys.exit(apt('remove', *p['paket'].split()))
 # ---- sistem
-def a_guc(a): sys.exit(kos('systemctl', a[0]) if a and a[0] in ('poweroff', 'reboot') else 2)
-def a_ag(a): sys.exit(kos('systemctl', 'restart', 'systemd-networkd'))
+def a_guc(a): sys.exit(kos('systemctl', a[0]) if a and a[0] in ('poweroff', 'reboot', 'suspend') else 2)
+def a_ag(a):
+    r = kos('systemctl', 'restart', 'systemd-networkd')
+    if kos('systemctl', '-q', 'is-active', 'NetworkManager') == 0: r = kos('systemctl', 'restart', 'NetworkManager') or r
+    sys.exit(r)
+def a_parlaklik(a):
+    if len(a) != 1 or not re.match(r'^\d{1,3}$', a[0]) or not 1 <= int(a[0]) <= 100: cik('Değer yanlış')
+    tur = lambda d: {'firmware': 0, 'platform': 1}.get(open(d + '/type').read().strip(), 2)
+    for d in sorted(glob.glob('/sys/class/backlight/*'), key=tur)[:1]: m = int(open(d + '/max_brightness').read()); open(d + '/brightness', 'w').write(str(max(1, m*int(a[0])//100)))
 def a_saat_dilimi(a):
     if len(a) != 1 or a[0] not in cikti('timedatectl', 'list-timezones').split(): cik('Saat dilimi yok')
     sys.exit(kos('timedatectl', 'set-timezone', a[0]))

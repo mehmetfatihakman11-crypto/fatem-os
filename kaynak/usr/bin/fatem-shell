@@ -58,6 +58,28 @@ def ayarla(**k):
     global ayar
     ortak.yaz(**k); ayar = ortak.oku()
 def kilitle(): calistir(['fatem-kilit'])
+def uyut(): calistir(ortak.YETKI + ['guc', 'suspend'])
+def isik(y):
+    isik.y = max(5, min(100, y))
+    if getattr(isik, 't', 0): return
+    def f(): isik.t = 0; calistir(ortak.YETKI + ['parlaklik', str(isik.y)]); return False
+    isik.t = GLib.timeout_add(120, f)
+def uyku_izle():       # uykudan önce ekranı kilitle: kilit görünene kadar uykuyu kısa süre beklet
+    try: v = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+    except GLib.Error: return
+    F = {'fd': None}
+    def tut():
+        try: r, l = v.call_with_unix_fd_list_sync('org.freedesktop.login1', '/org/freedesktop/login1', 'org.freedesktop.login1.Manager', 'Inhibit', GLib.Variant('(ssss)', ('sleep', 'FATEM OS', 'kilit', 'delay')), None, 0, 3000, None, None); F['fd'] = l.get(r[0])
+        except GLib.Error as e: print('uyku:', e.message)
+    def birak():
+        if F['fd'] is not None: os.close(F['fd']); F['fd'] = None
+        return False
+    def g(c, n, y, i, s, p):
+        if p[0]:
+            if not ortak.canli(): kilitle()
+            GLib.timeout_add(2500, birak)
+        else: tut(); cubuk.durum()
+    v.signal_subscribe('org.freedesktop.login1', 'org.freedesktop.login1.Manager', 'PrepareForSleep', '/org/freedesktop/login1', None, 0, g); uyku_izle.v = v; tut()
 def guc(k):
     if sor('FATEM OS', 'Bilgisayar kapatılsın mı?\nKaydedilmemiş çalışmalar kaybolur.' if k == 'poweroff' else 'Bilgisayar yeniden başlatılsın mı?\nKaydedilmemiş çalışmalar kaybolur.', None, 'Evet'): calistir(ortak.YETKI + ['guc', k])
 def uygulamalar():
@@ -287,7 +309,7 @@ class Basla(Gtk.Window):
         o = Gtk.Button(label='▸'); o.get_style_context().add_class('guc'); o.connect('clicked', s.guc_menu); g.pack_start(o, False, False, 0); sag.pack_end(g, False, False, 0); s.kisi(); s.doldur(); k.show_all(); s.mon = Gio.AppInfoMonitor.get(); s.mon.connect('changed', lambda m: GLib.timeout_add(500, s.doldur))
     def kisi(s): s.adl.set_text(ayar['ad']); s.pic.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(ayar['resim'], 56, 56, True))
     def guc_menu(s, b):
-        s.ic = True; m = menu([('Kilitle', kilitle), ('Yeniden başlat', lambda: guc('reboot')), ('Kapat', lambda: guc('poweroff')), None, ('Masaüstünü yeniden yükle', lambda: calistir('sleep 1; pkill -f fatem-shell'))]); m.connect('deactivate', lambda m: setattr(s, 'ic', False)); menu.son = m; m.popup_at_widget(b, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.SOUTH_WEST, None)
+        s.ic = True; m = menu([('Kilitle', kilitle), *([('Uyku', uyut)] if not ortak.sanal() else []), ('Yeniden başlat', lambda: guc('reboot')), ('Kapat', lambda: guc('poweroff')), None, ('Masaüstünü yeniden yükle', lambda: calistir('sleep 1; pkill -f fatem-shell'))]); m.connect('deactivate', lambda m: setattr(s, 'ic', False)); menu.son = m; m.popup_at_widget(b, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.SOUTH_WEST, None)
     ic = False
     def dugme(s, a, b, kalin=False):
         d = Gtk.Button(relief=2); d.get_style_context().add_class('oge'); k = Gtk.Box(spacing=9); k.pack_start(Gtk.Image.new_from_pixbuf(simge(a.get_icon(), b)), False, False, 0); k.pack_start(Gtk.Label(label=a.get_name(), xalign=0, ellipsize=3), True, True, 0); d.add(k)
@@ -368,9 +390,10 @@ class Cubuk(Gtk.Window):
         s.op = {n: GdkPixbuf.Pixbuf.new_from_file_at_size(f'/usr/share/fatem/orb-{n}.png', 50, 50).new_subpixbuf(0, 5, 50, 40) for n in ('normal', 'hover', 'press')}; k.pack_start(s.ob, False, False, 0)
         s.gor = Gtk.Box(spacing=2); k.pack_start(s.gor, True, True, 2); d = Gtk.Button(relief=2); d.get_style_context().add_class('goster'); d.set_size_request(12, BH); d.set_tooltip_text('Masaüstünü göster'); d.connect('clicked', lambda b: s.goster()); k.pack_end(d, False, False, 0)
         s.sb = Gtk.Button(relief=2); s.sb.get_style_context().add_class('tepsi'); s.sl = Gtk.Label(justify=2); s.sb.add(s.sl); s.sb.connect('clicked', lambda b: s.acilir('takvim', b)); k.pack_end(s.sb, False, False, 0)
-        s.si = Gtk.Image(); s.ni = Gtk.Image()
-        for i, f, t in ((s.si, lambda b: s.acilir('ses', b), 'Ses'), (s.ni, lambda b: s.acilir('ag', b), 'Ağ')):
+        s.si = Gtk.Image(); s.ni = Gtk.Image(); s.pi = Gtk.Image(); s.pl = None; s.uy = 101
+        for i, f, t in ((s.si, lambda b: s.acilir('ses', b), 'Ses'), (s.ni, lambda b: calistir(['fatem-wifi', '--tepsi']) if ortak.kablosuz() else s.acilir('ag', b), 'Ağ'), (s.pi, lambda b: s.acilir('pil', b), 'Pil')):
             b = Gtk.Button(relief=2); b.get_style_context().add_class('tepsi'); b.add(i); b.set_tooltip_text(t); b.connect('clicked', f); k.pack_end(b, False, False, 0)
+        b.set_tooltip_text(None); s.pb = b; s.pb.show_all(); s.pb.set_no_show_all(True); s.pb.hide()
         s.pen = None; s.pt = 0; s.ses = -1; s.b = {}; s.esle(); s.ek = Wnck.Screen.get_default(); s.ek.force_update()
         for n in ('window-opened', 'window-closed', 'active-window-changed'): s.ek.connect(n, lambda *a: s.yakinda())
         s.gr = []     # libwnck 43 hatası: grup pencereden önce silinirse program çöker, o yüzden grupları tut
@@ -467,10 +490,21 @@ class Cubuk(Gtk.Window):
         return True
     def durum(s):
         def f():
-            v = ortak.cikti('pactl get-sink-volume @DEFAULT_SINK@'); m = 'yes' in ortak.cikti('LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@'); q = re.search(r'(\d+)%', v); n = int(q[1]) if q else 0; GLib.idle_add(s.durum2, 0 if m else n, ortak.ip()[1])
+            v = ortak.cikti('pactl get-sink-volume @DEFAULT_SINK@'); m = 'yes' in ortak.cikti('LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@'); q = re.search(r'(\d+)%', v); n = int(q[1]) if q else 0; GLib.idle_add(s.durum2, 0 if m else n, ortak.ip()[1], ortak.sinyal(), ortak.pil())
         threading.Thread(target=f, daemon=True).start(); return True
-    def durum2(s, v, ip):
-        s.ses = v; s.ip = ip; s.si.set_from_pixbuf(simge('audio-volume-' + ('muted' if v == 0 else 'low' if v < 34 else 'medium' if v < 67 else 'high'), 18)); s.ni.set_from_pixbuf(simge('network-wired' if ip else 'network-offline', 18, 'network-wired'))
+    def pil(s, p):
+        s.pl = p; s.pb.set_visible(bool(p))
+        if not p: return
+        y, d, dk = p; q = '100' if y > 85 else '080' if y > 65 else '060' if y > 45 else '040' if y > 25 else 'low' if y > 10 else 'caution'; s.pi.set_from_pixbuf(simge('battery-' + (q if d in ('Discharging', '') else 'charging' if q == '100' else 'charging-' + q), 18, 'battery'))
+        if d != 'Discharging': s.uy = 101
+        for e in (5, 10):
+            if d == 'Discharging' and y <= e < s.uy: s.uy = e; bildirim.yerel('Pil azaldı', 'Pil %{} kaldı. Bilgisayarı şarja tak.'.format(y), 'battery-caution'); break
+    def pil_yazi(s):
+        y, d, dk = s.pl; m = f'%{y}  ' + ('Şarj oluyor' if d == 'Charging' else 'Pilden çalışıyor' if d == 'Discharging' else 'Prize takılı')
+        return m + (f'\n{dk//60}:{dk%60:02d}  ' + ('dolmasına kalan' if d == 'Charging' else 'kalan süre') if dk else '')
+    def durum2(s, v, ip, sy=None, pl=None):
+        s.pil(pl)
+        s.ses = v; s.ip = ip; s.si.set_from_pixbuf(simge('audio-volume-' + ('muted' if v == 0 else 'low' if v < 34 else 'medium' if v < 67 else 'high'), 18)); s.ni.set_from_pixbuf(simge(f'network-wireless-connected-{min(100, (sy//25+1)*25)}' if ip and sy else 'network-wired' if ip else 'network-offline', 18, 'network-wired'))
     def acilir(s, ne, b):
         if s.pen: n = s.pen.ne; s.kapat(); 
         elif time.time()-s.pt < .25: return
@@ -482,7 +516,11 @@ class Cubuk(Gtk.Window):
             k.add(Gtk.Label(label=f'{t.tm_mday} {A[t.tm_mon-1]} {t.tm_year} {G[t.tm_wday]}')); k.add(Gtk.Calendar()); l = Gtk.LinkButton(uri='', label='Tarih ve saat ayarları'); l.connect('activate-link', lambda *a: (s.kapat(), calistir(['fatem-control', 'tarih']), True)[2]); k.add(l)
         if ne == 'ses':
             o = Gtk.Scale.new_with_range(1, 0, 100, 1); o.set_inverted(True); o.set_size_request(70, 170); o.set_value(max(0, s.ses)); o.connect('value-changed', lambda o: calistir(f'pactl set-sink-mute @DEFAULT_SINK@ 0; pactl set-sink-volume @DEFAULT_SINK@ {int(o.get_value())}%')); k.add(Gtk.Label(label='Ses')); k.add(o); q = Gtk.Button(label='Sustur'); q.connect('clicked', lambda b: (calistir('pactl set-sink-mute @DEFAULT_SINK@ toggle'), GLib.timeout_add(300, lambda: s.durum() and False))); k.add(q)
-        if ne == 'ag': k.add(Gtk.Label(label='Bağlı\nIP: ' + s.ip.split('/')[0] if getattr(s, 'ip', None) else 'İnternet bağlantısı yok.\nVirtualBox > Ayarlar > Ağ > NAT', xalign=0)); q = Gtk.Button(label='Ağ ayarları'); q.connect('clicked', lambda b: (s.kapat(), calistir(['fatem-control', 'ag']))); k.add(q)
+        if ne == 'pil' and s.pl:
+            k.add(Gtk.Label(label=s.pil_yazi(), xalign=0)); p = ortak.ekran_isigi()
+            if p is not None: o = Gtk.Scale.new_with_range(0, 5, 100, 5); o.set_size_request(190, -1); o.set_value(p); o.connect('value-changed', lambda o: isik(int(o.get_value()))); k.add(Gtk.Label(label='Ekran parlaklığı', xalign=0)); k.add(o)
+            q = Gtk.Button(label='Uyku'); q.connect('clicked', lambda b: (s.kapat(), uyut())); k.add(q)
+        if ne == 'ag': k.add(Gtk.Label(label='Bağlı\nIP: ' + s.ip.split('/')[0] if getattr(s, 'ip', None) else 'İnternet bağlantısı yok.\nVirtualBox > Ayarlar > Ağ > NAT' if ortak.sanalbox() else 'İnternet bağlantısı yok.\nAğ kablosunu denetle.', xalign=0)); q = Gtk.Button(label='Ağ ayarları'); q.connect('clicked', lambda b: (s.kapat(), calistir(['fatem-control', 'ag']))); k.add(q)
         w.connect('focus-out-event', lambda *a: s.kapat()); w.show_all(); W, H = ekran(); a = w.get_allocation(); r = b.get_allocation(); w.move(max(4, min(W-a.width-6, r.x+r.width//2-a.width//2)), H-BH-a.height-8); w.present_with_time(GdkX11.x11_get_server_time(s.get_window()))
     def kapat(s):
         if s.pen: p = s.pen; s.pen = None; s.pt = time.time(); p.destroy(); s.durum()
@@ -602,7 +640,7 @@ p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_
 hos = Hos() if '--hosgeldin' in sys.argv else None
 def basla_her():
     global masa, cubuk, basla, bildirim
-    masa = Masa(); cubuk = Cubuk(); basla = Basla(); Gdk.Screen.get_default().connect('size-changed', lambda s: (masa.boyut(), masa.yukle(), cubuk.boyut(), cubuk.strut(), bildirim.diz(), basla.gizle())); bildirim = Bildirim(); GLib.timeout_add(20000, bosta); GLib.timeout_add(15000, ortak_bak); GLib.timeout_add(2500, lambda: ortak_bak() and False); GLib.timeout_add(6500, ilk_mesaj)
+    masa = Masa(); cubuk = Cubuk(); basla = Basla(); Gdk.Screen.get_default().connect('size-changed', lambda s: (masa.boyut(), masa.yukle(), cubuk.boyut(), cubuk.strut(), bildirim.diz(), basla.gizle())); bildirim = Bildirim(); uyku_izle(); GLib.timeout_add(20000, bosta); GLib.timeout_add(15000, ortak_bak); GLib.timeout_add(2500, lambda: ortak_bak() and False); GLib.timeout_add(6500, ilk_mesaj)
     if hos: hos.get_window().raise_()
     return False
 def komut(s, _):
@@ -611,6 +649,9 @@ def komut(s, _):
     if k == 'calistir': calistir_penceresi()
     if k == 'goster': cubuk.goster()
     if k == 'kilit': kilitle()
+    if k in ('parlak+', 'parlak-') and (p := ortak.ekran_isigi()) is not None: isik((isik.y if getattr(isik, 't', 0) else p) + (10 if k[-1] == '+' else -10))
+    if k in ('ses+', 'ses-'): v = max(0, min(100, cubuk.ses + (5 if k[-1] == '+' else -5))); cubuk.ses = v; calistir(f'pactl set-sink-mute @DEFAULT_SINK@ 0; pactl set-sink-volume @DEFAULT_SINK@ {v}%'); GLib.timeout_add(250, lambda: cubuk.durum() and False)
+    if k == 'sustur': calistir('pactl set-sink-mute @DEFAULT_SINK@ toggle'); GLib.timeout_add(250, lambda: cubuk.durum() and False)
     if k.startswith('guncelleme ') and re.fullmatch(r'[\d.]{1,12}', k[11:]): bildirim.yerel('Yeni sürüm var', 'FATEM OS {} hazır. Kurmak için buraya tıkla.'.format(k[11:]), 'fatem-guncelle', lambda: calistir(['fatem-guncelle']))
     if k.startswith('kisayol '): GLib.idle_add(masa.yukle)
     if k == 'ayar': ayar = ortak.oku(); masa.duvar(); basla.kisi(); cubuk.queue_draw(); basla.queue_draw(); cubuk.ciz_gorev()

@@ -545,3 +545,41 @@ Yeni dosyalar kaldırılıyor|Removing new files
 En yeni sürümü kullanıyorsun|You have the latest version
 Güncelleme adresine ulaşılamadı|Could not reach the update address
 İndirilen dosya bozuk|The downloaded file is damaged
+Pil|Battery
+Şarj oluyor|Charging
+Pil azaldı|Battery low
+Pilden çalışıyor|On battery
+Prize takılı|Plugged in
+Uyku|Sleep
+dolmasına kalan|until full
+kalan süre|remaining
+Pil %{} kaldı. Bilgisayarı şarja tak.|{}% battery left. Plug in the charger.
+Ekran parlaklığı|Screen brightness
+İnternet bağlantısı yok.\nAğ kablosunu denetle.|No internet connection.\nCheck the network cable.
+Wi-Fi ağları|Wi-Fi networks
+Uygun disk bulunamadı. En az 8 GB (20 GB önerilir) bir disk gerekir.|No suitable disk found. A disk of at least 8 GB (20 GB recommended) is needed.
+Hepsini sil ve kur|Erase everything and install
+<b>Kurulum tamamlandı.</b> Şimdi yeniden başlat ve ekran kararınca USB belleği çıkar.|<b>Installation complete.</b> Restart now and remove the USB stick when the screen goes dark.
+Bu disk boş değil!|This disk is not empty!
+Diskteki Windows, fotoğraflar ve bütün dosyalar kalıcı olarak silinecek. Bu geri alınamaz.|Windows, photos and all files on this disk will be permanently erased. This cannot be undone.
+İçinde dosyalar var|Contains files
+Bağlanılıyor...|Connecting...
+Wi-Fi parolası|Wi-Fi password
+Göster|Show
+Ağı unut|Forget network
+Bağlan|Connect
+Wi-Fi hizmeti çalışmıyor.|The Wi-Fi service is not running.
+Wi-Fi kartı bulunamadı.|No Wi-Fi adapter found.
+Bağlantıyı kes|Disconnect
+Wi-Fi parolası en az 8 karakter olmalı.|The Wi-Fi password must be at least 8 characters.
+Bağlandı.|Connected.
+Bağlanılamadı. Parolayı denetleyip yeniden dene.|Could not connect. Check the password and try again.
+Wi-Fi laptopun tuşuyla kapatılmış.|Wi-Fi is turned off with the laptop's switch.
+Kayıtlı|Saved
+Wi-Fi kapalı.|Wi-Fi is off.
+Bu ağ türü henüz desteklenmiyor.|This network type is not supported yet.
+Şifresiz|Open
+Ağlar aranıyor...|Searching for networks...
+İnternete bağlan|Connect to the internet
+Dil dosyaları ve programlar için internet gerekir. İstersen bu adımı atlayabilirsin.|Internet is needed for language files and programs. You can skip this step.
+Atla|Skip

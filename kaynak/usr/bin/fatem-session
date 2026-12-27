@@ -7,7 +7,7 @@ dbus-update-activation-environment --systemd DISPLAY XAUTHORITY LANG XDG_CURRENT
 xdg-user-dirs-update
 xsetroot -solid '#05224f' -cursor_name left_ptr
 fatem-klavye "$KLAVYE" "$VARYANT"
-xset s off -dpms; [ "$NUMLOCK" = 1 ] && xdotool key Num_Lock
+xset s off -dpms; ls /sys/class/power_supply/BAT* >/dev/null 2>&1 && xset +dpms dpms 600 600 600; [ "$NUMLOCK" = 1 ] && xdotool key Num_Lock
 [ -n "$COZ" ] && { O=$(xrandr | awk '/ connected/{print $1;exit}'); xrandr --output "$O" --mode "$COZ"; }
 xfsettingsd &
 xfwm4 &

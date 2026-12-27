@@ -54,7 +54,7 @@ def tarih():
         d.set_text('Kaydedildi.')
     k.add(tablo([])); k.add(g); k.add(L('Saat dilimi')); k.add(z); k.add(B('Uygula', uygula)); k.add(d); return k
 def ag():
-    k = kutu(); a, i = ortak.ip(); k.add(L('Ağ ve internet', True, 'large')); r = re.search(r'default via (\S+)', cikti('ip route')); k.add(tablo([('Durum', 'Bağlı' if i else 'Bağlı değil'), ('Bağdaştırıcı', a or '-'), ('IP adresi', i or '-'), ('Ağ geçidi', r[1] if r else '-')])); k.add(B('Yeniden bağlan', lambda: ortak.yetki('ag'))); k.add(B('Bağlantıyı sına', lambda: calistir(['fatem-cmd', 'ping', 'google.com']))); return k
+    k = kutu(); a, i = ortak.ip(); k.add(L('Ağ ve internet', True, 'large')); r = re.search(r'default via (\S+)', cikti('ip route')); k.add(tablo([('Durum', 'Bağlı' if i else 'Bağlı değil'), ('Bağdaştırıcı', a or '-'), ('IP adresi', i or '-'), ('Ağ geçidi', r[1] if r else '-')])); ortak.kablosuz() and k.add(B('Wi-Fi ağları', lambda: calistir(['fatem-wifi']))); k.add(B('Yeniden bağlan', lambda: ortak.yetki('ag'))); k.add(B('Bağlantıyı sına', lambda: calistir(['fatem-cmd', 'ping', 'google.com']))); return k
 def programlar():
     k = kutu(); k.add(L('Programlar', True, 'large')); k.add(L('Program indirmek ve kaldırmak için FATEM Mağaza\'yı aç.')); k.add(B('FATEM Mağaza', lambda: calistir(['fatem-magaza']))); k.add(B('Kurulu programları güncelle', lambda: calistir(['fatem-cmd', 'guncelle']))); return k
 def anahtar(m, v, f): b = Gtk.CheckButton(label=m, active=v); b.connect('toggled', lambda b: f(b.get_active())); return b

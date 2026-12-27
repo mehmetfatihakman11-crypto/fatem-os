@@ -1,0 +1,4 @@
+// FATEM OS: bilgisayarın başındaki kullanıcı Wi-Fi ağlarını parolasız yönetebilir
+polkit.addRule(function(a, s) {
+    if (a.id.indexOf("org.freedesktop.NetworkManager.") == 0 && s.local && s.active && s.isInGroup("sudo")) return polkit.Result.YES;
+});

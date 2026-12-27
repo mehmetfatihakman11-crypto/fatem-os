@@ -10,17 +10,19 @@ w.connect('delete-event', lambda *a: mesgul[0]); w.connect('destroy', Gtk.main_q
 def L(m): l = Gtk.Label(xalign=0, wrap=True, max_width_chars=62); l.set_markup(m); k.pack_start(l, False, False, 0); return l
 L("<span size='x-large' weight='bold'>FATEM OS'u kur</span>"); acik = L("Kurduktan sonra indirdiğin programlar ve dosyaların bilgisayar kapansa da kalır.")
 if not ortak.canli(): acik.set_text('FATEM OS bu bilgisayara zaten kurulu.')
-c = Gtk.ComboBoxText(); D = []
-for d in json.loads(ortak.cikti('lsblk -Jbdo NAME,SIZE,MODEL,TYPE') or '{"blockdevices":[]}')['blockdevices']:
-    if d['type'] == 'disk' and int(d['size']) >= 6e9 and not d['name'].startswith(('loop', 'zram')): D.append('/dev/' + d['name']); c.append_text(f"{(d['model'] or 'Disk').strip()}   {int(d['size'])/1e9:.0f} GB   (/dev/{d['name']})")
-c.set_active(0); k.pack_start(Gtk.Label(label='Kurulacak disk:', xalign=0), False, False, 0); k.pack_start(c, False, False, 0)
-o = Gtk.CheckButton(label='Bu diskteki her şeyin silineceğini anladım.'); k.pack_start(o, False, False, 0); p = Gtk.ProgressBar(show_text=True, no_show_all=True); k.pack_start(p, False, False, 6); dur = L('' if D else 'Uygun disk bulunamadı. VirtualBox ayarlarından en az 6 GB (Chrome için 20 GB önerilir) sanal disk ekle.')
-b = Gtk.Button(label='Kur', halign=2, sensitive=False); b.set_size_request(130, 32); k.pack_end(b, False, False, 0); o.connect('toggled', lambda o: b.set_sensitive(o.get_active() and bool(D) and ortak.canli()))
+c = Gtk.ComboBoxText(); D = []; DOLU = {}; kendi = ortak.cikti('findmnt -no SOURCE /run/live/medium'); sanal = ortak.sanal()
+def icerik(d):
+    r = [(p.get('fstype') or '', p.get('label') or '') for p in d.get('children', [])]; return 'Windows' if any(f in ('ntfs', 'BitLocker') for f, _ in r) else 'dolu' if r or d.get('fstype') else ''
+for d in json.loads(ortak.cikti('lsblk -Jbo NAME,SIZE,MODEL,TYPE,FSTYPE,LABEL') or '{"blockdevices":[]}')['blockdevices']:
+    if d['type'] == 'disk' and int(d['size']) >= 8e9 and not d['name'].startswith(('loop', 'zram')) and not kendi.startswith('/dev/' + d['name']): D.append('/dev/' + d['name']); i = icerik(d); DOLU[D[-1]] = (i, d['name']); c.append_text(f"{(d['model'] or 'Disk').strip()}   {int(d['size'])/1e9:.0f} GB   (/dev/{d['name']})" + {'Windows': '   • Windows', 'dolu': '   • ' + 'İçinde dosyalar var'}.get(i, ''))
+c.set_active(0 if len(D) == 1 else -1); k.pack_start(Gtk.Label(label='Kurulacak disk:', xalign=0), False, False, 0); k.pack_start(c, False, False, 0)
+o = Gtk.CheckButton(label='Bu diskteki her şeyin silineceğini anladım.'); k.pack_start(o, False, False, 0); p = Gtk.ProgressBar(show_text=True, no_show_all=True); k.pack_start(p, False, False, 6); dur = L('' if D else 'Uygun disk bulunamadı. En az 8 GB (20 GB önerilir) bir disk gerekir.')
+b = Gtk.Button(label='Kur', halign=2, sensitive=False); b.set_size_request(130, 32); k.pack_end(b, False, False, 0); o.connect('toggled', lambda o: b.set_sensitive(o.get_active() and c.get_active() >= 0 and ortak.canli()))
 def ilerle(y, m): p.set_fraction(y/100); p.set_text(f'%{y}'); dur.set_text(tr_(m))
 def bitti(h):
     mesgul[0] = False
     if h: dur.set_text('Kurulum başarısız: ' + h); return
-    dur.set_markup("<b>Kurulum tamamlandı.</b> Yeniden başlatınca FATEM OS diskten açılır. ISO açılırsa VirtualBox'ta Aygıtlar > Optik Sürücüler > diski kaldır."); b.set_label('Yeniden başlat'); b.set_sensitive(True); b.disconnect(sid[0]); b.connect('clicked', lambda _: ortak.calistir(ortak.YETKI + ['guc', 'reboot']))
+    dur.set_markup("<b>Kurulum tamamlandı.</b> Yeniden başlatınca FATEM OS diskten açılır. ISO açılırsa VirtualBox'ta Aygıtlar > Optik Sürücüler > diski kaldır." if sanal else "<b>Kurulum tamamlandı.</b> Şimdi yeniden başlat ve ekran kararınca USB belleği çıkar."); b.set_label('Yeniden başlat'); b.set_sensitive(True); b.disconnect(sid[0]); b.connect('clicked', lambda _: ortak.calistir(ortak.YETKI + ['guc', 'reboot']))
 def is_(d):
     h = ''; q = subprocess.Popen(ortak.YETKI + ['disk-kur', d], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); tam = False
     for s in q.stdout:
@@ -28,5 +30,10 @@ def is_(d):
         if s.startswith('YUZDE'): _, y, m = s.split(' ', 2); tam = y == '100'; GLib.idle_add(ilerle, int(y), m)
         elif s: h = s
     q.wait(); GLib.idle_add(bitti, '' if tam and q.returncode == 0 else h or 'bilinmeyen hata')
-def basla(_): mesgul[0] = True; [x.set_sensitive(False) for x in (b, c, o)]; p.show(); threading.Thread(target=is_, args=(D[c.get_active()],), daemon=True).start()
-sid = [b.connect('clicked', basla)]; w.show_all(); Gtk.main()
+def onay():
+    if not DOLU[D[c.get_active()]][0]: return True
+    m = Gtk.MessageDialog(transient_for=w, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE, text='Bu disk boş değil!'); m.format_secondary_text(c.get_active_text() + '\n\n' + 'Diskteki Windows, fotoğraflar ve bütün dosyalar kalıcı olarak silinecek. Bu geri alınamaz.'); m.add_buttons('Vazgeç', 0, 'Hepsini sil ve kur', 1); m.set_default_response(0); r = m.run(); m.destroy(); return r == 1
+def basla(_):
+    if not onay(): return
+    mesgul[0] = True; [x.set_sensitive(False) for x in (b, c, o)]; p.show(); threading.Thread(target=is_, args=(D[c.get_active()],), daemon=True).start()
+c.connect('changed', lambda _: o.set_active(False)); sid = [b.connect('clicked', basla)]; w.show_all(); Gtk.main()
