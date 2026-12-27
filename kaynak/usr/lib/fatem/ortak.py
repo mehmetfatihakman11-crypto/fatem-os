@@ -1,19 +1,20 @@
 # FATEM OS - ortak yardımcılar
-import json, os, subprocess, glob, re
+import json, os, subprocess, glob, re, tema
 AYAR = os.path.expanduser('~/.config/fatem/ayar.json')
 try: SURUM = open('/usr/lib/fatem/surum').read().strip()
 except OSError: SURUM = '1.0'
-VARS = {'duvar': '/usr/share/backgrounds/fatem/1-FATEM.jpg', 'renk': 'mavi', 'araclar': ['saat'], 'yer': {}, 'ad': 'FATEM', 'resim': '/usr/share/fatem/kullanici.png', 'acilis_kilit': False, 'kilit_dk': 0, 'bildirim': True, 'parola_degisti': False, 'oyun_modu': False,
+VARS = {'duvar': '/usr/share/backgrounds/fatem/1-FATEM.jpg', 'renk': 'mavi', 'araclar': ['saat'], 'yer': {}, 'ad': 'FATEM', 'resim': '/usr/share/fatem/kullanici.png', 'acilis_kilit': False, 'kilit_dk': 0, 'bildirim': True, 'parola_degisti': False, 'oyun_modu': False, 'tema': 'klasik', 'duvarlar': {},
         'sabit': ['fatem-internet', 'thunar', 'fatem-cmd', 'fatem-magaza', 'fatem-asistan']}
 RENK = {'mavi': (0.10, 0.27, 0.48), 'gece': (0.07, 0.08, 0.12), 'turkuaz': (0.03, 0.38, 0.42),
         'yesil': (0.10, 0.36, 0.14), 'mor': (0.31, 0.15, 0.45), 'kirmizi': (0.48, 0.08, 0.12)}
-def oku():
+def oku(ham=False):
     a = dict(VARS)
     try:
         k = json.load(open(AYAR)); a.update(k)
         if 'araclar' not in k and k.get('saat') is False: a['araclar'] = []
     except Exception: pass
     if not os.path.exists(a['resim']): a['resim'] = VARS['resim']
+    if not ham: a['duvar'] = tema.duvar(a)
     return a
 def parola_dogru(p):
     import pwd
@@ -21,7 +22,10 @@ def parola_dogru(p):
     return r.returncode == 0
 def sanalbox(): return os.path.exists('/dev/vboxguest')
 def yaz(**k):
-    a = oku(); a.update(k); os.makedirs(os.path.dirname(AYAR), exist_ok=True)
+    a = oku(True); d = k.pop('duvar', None); a.update(k); t = tema.kimlik(a)
+    if d and t == 'klasik': a['duvar'] = d
+    elif d: a['duvarlar'] = {**a['duvarlar'], t: d}
+    os.makedirs(os.path.dirname(AYAR), exist_ok=True)
     json.dump(a, open(AYAR + '.t', 'w'), ensure_ascii=False, indent=1); os.replace(AYAR + '.t', AYAR)
 YETKI = ['sudo', '-n', '/usr/lib/fatem/yetki']
 def yetki(*a, girdi=None):
@@ -60,6 +64,17 @@ def pil():
         n, t, h = g('energy_now', 'charge_now'), g('energy_full', 'charge_full'), abs(g('power_now', 'current_now')); du = _s(d + '/status'); y = g('capacity') or (100*n//t if t else 0)
         dk = int(60*(t-n if du == 'Charging' else n)/h) if h and t and du in ('Charging', 'Discharging') else 0
         return min(100, y), du, dk if 0 < dk < 1500 else 0
+def sicaklik():
+    'İşlemci sıcaklığı (°C) ya da None'
+    for d in glob.glob('/sys/class/hwmon/hwmon*'):
+        if _s(d + '/name') in ('coretemp', 'k10temp', 'zenpower', 'cpu_thermal'):
+            v = [int(x) for x in map(_s, glob.glob(d + '/temp*_input')) if x.isdigit()]
+            if v: return max(v)//1000
+    for d in glob.glob('/sys/class/thermal/thermal_zone*'):
+        if _s(d + '/type') in ('x86_pkg_temp', 'acpitz', 'cpu-thermal') and _s(d + '/temp').isdigit(): return int(_s(d + '/temp'))//1000
+def gizlilik():
+    try: return json.load(open('/var/lib/fatem/gizlilik.json'))
+    except (OSError, ValueError): return {}
 def ekran_isigi():
     'Parlaklık yüzdesi ya da None'
     for d in sorted(glob.glob('/sys/class/backlight/*'), key=lambda d: {'firmware': 0, 'platform': 1}.get(_s(d + '/type'), 2)):

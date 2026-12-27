@@ -69,7 +69,8 @@ def c_indir(s):
     if a and a[0].lower() in ('install', 'indir', 'kur'): a = a[1:]
     if not a:
         print('Kullanım:  indir <program>        Örnek:  indir chrome\n'); return c_programlar('')
-    if not ag_var(): return hata('İnternet bağlantısı yok. VirtualBox ayarlarında Ağ > "NAT" seçili olmalı.')
+    if not ag_var(): return hata('İnternet bağlantısı yok. VirtualBox ayarlarında Ağ > "NAT" seçili olmalı.' if ortak.sanalbox() else 'İnternet bağlantısı yok. Görev çubuğundaki ağ simgesinden bağlan.')
+    if 'duzeldi' in ortak.yetki('saat-duzelt')[1]: print('Bilgisayarın saati yanlıştı, internetten düzeltildi.')
     for ad in a:
         n, p = katalog.bul(ad)
         if not p:                       # depodaki herhangi bir paket

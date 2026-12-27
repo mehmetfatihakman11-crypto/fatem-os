@@ -1,0 +1,14 @@
+[Unit]
+Description=FATEM güvenlik duvarı
+Before=network-pre.target
+Wants=network-pre.target
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service
+ConditionPathExists=/usr/sbin/nft
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/fatem/duvar.nft
+ExecStop=/usr/sbin/nft delete table inet fatem
+[Install]
+WantedBy=multi-user.target

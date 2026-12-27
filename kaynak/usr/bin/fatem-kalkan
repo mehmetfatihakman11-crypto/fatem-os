@@ -1,0 +1,195 @@
+#!/usr/bin/python3
+# FATEM Kalkan: virüs tarama (ClamAV), karantina, güvenlik duvarı ve gizlilik.  --izle: arka plan nöbetçisi  |  --tara <yol>
+import gi, sys, os, subprocess, threading, json, time, glob, re, fcntl, shutil
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib, Gio
+import ortak
+from dil import tr_
+EV = os.path.expanduser('~'); KD = EV + '/.local/share/fatem/karantina'; ENB = 200 << 20
+def liste_var(): return bool(glob.glob('/var/lib/clamav/*.c[vl]d') or glob.glob('/var/lib/clamav/*.?db'))
+def motor(): return os.path.exists('/usr/bin/clamscan')
+def liste_yas():
+    l = glob.glob('/var/lib/clamav/daily.c[vl]d') or glob.glob('/var/lib/clamav/*.?db'); return max(map(os.path.getmtime, l)) if l else 0
+def bellek(): return int(re.search(r'MemAvailable:\s+(\d+)', open('/proc/meminfo').read())[1]) >> 10
+def say(yollar):
+    n = buyuk = 0
+    for y in yollar:
+        if os.path.isfile(y): n += 1; buyuk += os.path.getsize(y) > ENB; continue
+        for d, k, f in os.walk(y):
+            if d.startswith(KD): k.clear(); continue
+            k[:] = [x for x in k if not os.path.islink(d + '/' + x)]
+            for x in f:
+                try: b = os.lstat(d + '/' + x)
+                except OSError: continue
+                n += 1; buyuk += b.st_size > ENB
+    return n, buyuk
+def tara(yollar, ilerle=None, surec=None):
+    'Döner: (bulunanlar [(yol, ad)], taranan, hata)'
+    q = subprocess.Popen(['nice', '-n', '15', 'ionice', '-c3', 'clamscan', '-r', '--stdout', '--no-summary', f'--max-filesize={ENB >> 20}M', '--max-scansize=400M', '--exclude-dir=^' + re.escape(KD), '--', *yollar], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors='replace', env={**os.environ, 'LC_ALL': 'C.UTF-8'})
+    if surec is not None: surec.append(q)
+    b = []; n = 0
+    for x in q.stdout:
+        x = x.rstrip('\n'); m = re.match(r'^(.*): (.+) FOUND$', x)
+        if m: b.append((m[1], m[2]))
+        if ': ' in x: n += 1; ilerle and ilerle(n, x.rsplit(': ', 1)[0], b)
+    r = q.wait(); return b, n, r not in (0, 1) and n == 0
+def karantinaya(yol, ad):
+    os.makedirs(KD, 0o700, exist_ok=True); i = f'{int(time.time()*1000)}'; h = KD + '/' + i
+    shutil.move(yol, h + '.kilitli'); os.chmod(h + '.kilitli', 0o400); json.dump(dict(yol=yol, ad=ad, zaman=int(time.time())), open(h + '.json', 'w'), ensure_ascii=False); return h
+def karantina():
+    r = []
+    for f in sorted(glob.glob(KD + '/*.json'), reverse=True):
+        try: j = json.load(open(f))
+        except (OSError, ValueError): continue
+        if os.path.exists(f[:-5] + '.kilitli'): r.append((f[:-5], j))
+    return r
+def bildir(b, m, tik=None, simge='fatem-kalkan'):
+    v = Gio.bus_get_sync(Gio.BusType.SESSION); K = ('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications')
+    try: n = v.call_sync(*K, 'Notify', GLib.Variant('(susssasa{sv}i)', ('FATEM Kalkan', 0, simge, b, GLib.markup_escape_text(m), ['default', ''] if tik else [], {}, 12000)), None, 0, 4000, None)[0]
+    except GLib.Error: return
+    if tik: v.signal_subscribe(None, K[2], 'ActionInvoked', K[1], None, 0, lambda c, g, y, i, s, p: p[0] == n and tik())
+# ------------------------------------------------ nöbetçi
+def izle():
+    kf = open(os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'fatem-kalkan.lock'), 'w')
+    try: fcntl.flock(kf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: return
+    sira = []; acik = set()
+    def isci():
+        while True:
+            time.sleep(3)
+            if not sira or not motor() or not liste_var() or ortak.oku()['oyun_modu'] or not ortak.oku().get('kalkan_indirme', True): continue
+            if bellek() < 1600: continue                    # tarama belleği doldurup bilgisayarı kilitlemesin
+            l = [y for y in dict.fromkeys(sira) if os.path.isfile(y)]; sira.clear()
+            if not l: continue
+            b, n, h = tara(l)
+            for y, ad in b:
+                try: karantinaya(y, ad)
+                except OSError: continue
+                GLib.idle_add(bildir, tr_('Zararlı dosya bulundu'), tr_('{} karantinaya alındı.').format(os.path.basename(y)), lambda: ortak.calistir(['fatem-kalkan', '--karantina']))
+    threading.Thread(target=isci, daemon=True).start(); GECICI = ('.crdownload', '.part', '.tmp', '.partial')
+    ind = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD); m = None
+    if ind and ind != EV:
+        m = Gio.File.new_for_path(ind).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        def deg(_, f, g, o):
+            p = (g or f).get_path() if o == Gio.FileMonitorEvent.RENAMED else f.get_path()
+            if o in (Gio.FileMonitorEvent.CHANGES_DONE_HINT, Gio.FileMonitorEvent.RENAMED, Gio.FileMonitorEvent.MOVED_IN) and p and not p.endswith(GECICI) and not os.path.basename(p).startswith('.'): sira.append(p)
+        m.connect('changed', deg)
+    vm = Gio.VolumeMonitor.get()
+    def takildi(_, mo):
+        p = mo.get_root().get_path()
+        if p and p.startswith(('/media', '/run/media')): bildir(tr_('USB bellek takıldı'), tr_('Virüslere karşı taramak için buraya tıkla.'), lambda: ortak.calistir(['fatem-kalkan', '--tara', p]))
+    vm.connect('mount-added', takildi)
+    def kamera():
+        k = set()
+        for p in glob.glob('/proc/[0-9]*'):
+            try:
+                if any(os.readlink(f'{p}/fd/{x}').startswith('/dev/video') for x in os.listdir(p + '/fd')): k.add((p, open(p + '/comm').read().strip()))
+            except OSError: continue
+        for p, ad in k - acik:
+            if 'fatem-kamera' not in open(p + '/cmdline').read(): bildir(tr_('Kamera açıldı'), tr_('{} kamerayı kullanıyor.').format(ad), simge='fatem-kamera')
+        acik.clear(); acik.update(k); return True
+    def guvenli():
+        try: return kamera()
+        except OSError: return True
+    GLib.timeout_add_seconds(4, guvenli); izle.m = (m, vm); GLib.MainLoop().run()
+if '--izle' in sys.argv: izle(); sys.exit()
+# ------------------------------------------------ pencere
+GLib.set_prgname('fatem-kalkan'); w = Gtk.Window(title='FATEM Kalkan', icon_name='fatem-kalkan'); w.set_default_size(780, 560); w.set_position(1); w.connect('destroy', Gtk.main_quit)
+def L(m, b=False, s=None, **k):
+    l = Gtk.Label(xalign=0, wrap=True, max_width_chars=66, **k); m = GLib.markup_escape_text(m); m = f'<b>{m}</b>' if b else m; l.set_markup(f'<span size="{s}">{m}</span>' if s else m); return l
+def D(m, f): b = Gtk.Button(label=m); b.connect('clicked', lambda _: f()); return b
+ana = Gtk.Box(); w.add(ana); yan = Gtk.StackSidebar(); yan.get_style_context().add_class('yan'); yan.set_size_request(170, -1); st = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE); yan.set_stack(st); ana.pack_start(yan, False, False, 0); ana.pack_start(st, True, True, 0)
+def sayfa(k, ad): b = Gtk.Box(orientation=1, spacing=12, border_width=22); q = Gtk.ScrolledWindow(hscrollbar_policy=2); q.add(b); st.add_titled(q, k, ad); return b
+kor = sayfa('koruma', tr_('Koruma')); kar = sayfa('karantina', tr_('Karantina')); giz = sayfa('gizlilik', tr_('Gizlilik')); surec = []; mesgul = [False]; durdu = [False]
+u = Gtk.Box(spacing=18); u.add(Gtk.Image(icon_name='fatem-kalkan', pixel_size=96)); uy = Gtk.Box(orientation=1, spacing=6, valign=3); bas = L('', True, 'x-large'); alt = L(''); uy.add(bas); uy.add(alt); u.pack_start(uy, True, True, 0); kor.add(u)
+dug = Gtk.Box(spacing=8); kor.add(dug); p = Gtk.ProgressBar(no_show_all=True, show_text=True); kor.add(p); ds = Gtk.Label(xalign=0, ellipsize=2, max_width_chars=70, no_show_all=True); kor.add(ds); son = Gtk.Box(orientation=1, spacing=8); kor.add(son)
+def koruma():
+    for c in dug.get_children(): c.destroy()
+    if mesgul[0]: dug.add(D(tr_('Durdur'), dur)); dug.show_all(); return
+    if not motor() or not liste_var():
+        bas.set_markup('<span size="x-large" weight="bold">' + GLib.markup_escape_text(tr_('Koruma kurulmamış')) + '</span>'); alt.set_text(tr_('Virüs tarama motoru ve virüs listesi internetten indirilir (yaklaşık 250 MB).')); dug.add(D(tr_('Korumayı kur'), kur))
+    else:
+        y = liste_yas(); eski = time.time()-y > 8*86400; bas.set_markup('<span size="x-large" weight="bold">' + GLib.markup_escape_text(tr_('Virüs listesi eskimiş') if eski else tr_('Koruma hazır')) + '</span>'); alt.set_text(tr_('Virüs listesi: {}').format(time.strftime('%d.%m.%Y %H:%M', time.localtime(y))))
+        U = lambda n: GLib.get_user_special_dir(n); h = [x for x in dict.fromkeys((U(GLib.UserDirectory.DIRECTORY_DOWNLOAD), U(GLib.UserDirectory.DIRECTORY_DESKTOP))) if x and x != EV and os.path.isdir(x)]
+        dug.add(D(tr_('Hızlı tarama'), lambda: basla(h))); dug.add(D(tr_('Tam tarama'), lambda: basla([EV]))); dug.add(D(tr_('Klasör seç...'), sec)); dug.add(D(tr_('Listeyi yenile'), lambda: is_yap([['parca', 'kalkan'], ['kalkan-yenile']], tr_('Virüs listesi indiriliyor...'))))
+    dug.show_all()
+def kur(): is_yap([['parca', 'kalkan'], ['kalkan-yenile']], tr_('Koruma indiriliyor, bu birkaç dakika sürebilir...'))
+def is_yap(k, m):
+    if mesgul[0]: return
+    mesgul[0] = True; p.show(); p.set_text(m); [c.destroy() for c in dug.get_children()]; [c.destroy() for c in son.get_children()]; z = GLib.timeout_add(120, lambda: p.pulse() or True)
+    def f():
+        h = ''
+        for x in k:
+            r, c = ortak.yetki(*x)
+            if r: h = next((y[5:] for y in c.splitlines()[::-1] if y.startswith('HATA ')), tr_('Olmadı.')); break
+        GLib.idle_add(g, h)
+    def g(h): GLib.source_remove(z); mesgul[0] = False; p.hide(); h and (son.add(L(tr_(h))), son.show_all()); koruma()
+    threading.Thread(target=f, daemon=True).start()
+def sec():
+    d = Gtk.FileChooserDialog(title=tr_('Klasör seç...'), transient_for=w, action=Gtk.FileChooserAction.SELECT_FOLDER); d.add_buttons(tr_('Vazgeç'), 0, tr_('Tara'), 1); r = d.run(); y = d.get_filename(); d.destroy()
+    if r == 1 and y: basla([y])
+def dur(): durdu[0] = True; [q.terminate() for q in surec if q.poll() is None]
+def basla(yollar):
+    if mesgul[0]: return
+    [c.destroy() for c in son.get_children()]
+    if not motor() or not liste_var() or not yollar: return
+    if bellek() < 1300: son.add(L(tr_('Tarama için yeterli boş bellek yok. Açık programları kapatıp yeniden dene.'))); son.show_all(); return
+    mesgul[0] = True; durdu[0] = False; surec.clear(); p.show(); ds.show(); p.set_fraction(0); p.set_text(tr_('Virüs listesi yükleniyor...')); koruma(); an = [0]
+    def ilerle(n, y, b):
+        if time.time()-an[0] > .15: an[0] = time.time(); GLib.idle_add(lambda: (p.set_fraction(min(1, n/max(1, top[0]))), p.set_text(tr_('{} dosya tarandı').format(n)), ds.set_text(y)) and False)
+    top = [1]
+    def f(): top[0], bu = say(yollar); GLib.idle_add(bitti, *tara(yollar, ilerle, surec), bu)
+    threading.Thread(target=f, daemon=True).start()
+def bitti(b, n, hata, bu):
+    mesgul[0] = False; p.hide(); ds.hide(); koruma()
+    if durdu[0]: son.add(L(tr_('Tarama durduruldu.')))
+    elif hata: son.add(L(tr_('Tarama yapılamadı. Virüs listesini yenileyip tekrar dene.')))
+    elif not b: son.add(L(tr_('Bilinen bir tehdit bulunmadı.'), True, 'large')); son.add(L(tr_('{} dosya tarandı').format(n)))
+    if bu and not hata: son.add(L(tr_('{} dosya çok büyük olduğu için tam taranmadı.').format(bu)))
+    if b:
+        son.add(L(tr_('{} zararlı dosya bulundu').format(len(b)), True, 'large'))
+        for y, ad in b[:50]: son.add(L(f'{y.replace(EV, "~")}\n{ad}', selectable=True))
+        def hepsi():
+            h = 0
+            for y, ad in b:
+                try: karantinaya(y, ad)
+                except OSError: h += 1
+            [c.destroy() for c in son.get_children()]; son.add(L(tr_('Dosyalar karantinaya alındı, artık çalışamazlar.') if not h else tr_('{} dosya taşınamadı.').format(h))); son.show_all(); doldur()
+        son.add(D(tr_('Hepsini karantinaya al'), hepsi))
+    son.show_all(); return False
+def doldur():
+    for c in kar.get_children(): c.destroy()
+    kar.add(L(tr_('Karantina'), True, 'x-large')); kar.add(L(tr_('Buradaki dosyalar kilitlidir ve çalışamaz. Emin değilsen geri yükleme, sil.'))); l = karantina()
+    if not l: kar.add(L(tr_('Karantina boş.')))
+    for h, j in l:
+        r = Gtk.Box(spacing=8); r.pack_start(L(f"{os.path.basename(j['yol'])}\n{j['ad']}"), True, True, 0)
+        def sil(h=h): [os.path.exists(h + x) and os.remove(h + x) for x in ('.kilitli', '.json')]; doldur()
+        def geri(h=h, j=j):
+            m = Gtk.MessageDialog(transient_for=w, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK_CANCEL, text=tr_('Bu dosya zararlı olabilir. Geri yüklensin mi?')); q = m.run(); m.destroy()
+            if q == Gtk.ResponseType.OK and not os.path.exists(j['yol']) and os.path.isdir(os.path.dirname(j['yol'])): os.chmod(h + '.kilitli', 0o600); shutil.move(h + '.kilitli', j['yol']); os.remove(h + '.json')
+            doldur()
+        r.pack_end(D(tr_('Sil'), sil), False, False, 0); r.pack_end(D(tr_('Geri yükle'), geri), False, False, 0); kar.add(r)
+    kar.show_all()
+def anahtar(b, a, deger, f):
+    r = Gtk.Box(spacing=14); v = Gtk.Box(orientation=1, spacing=2); v.add(L(b, True)); v.add(L(a)); r.pack_start(v, True, True, 0); s = Gtk.Switch(valign=3, active=deger); r.pack_end(s, False, False, 0); k = [False]
+    def deg(s, _):
+        if k[0]: return
+        s.set_sensitive(False); y = s.get_active()
+        def is_(): c, m = f(y); GLib.idle_add(son_, c, m)
+        def son_(c, m):
+            s.set_sensitive(True)
+            if c: k[0] = True; s.set_active(not y); k[0] = False; gd.set_text(tr_(next((x[5:] for x in m.splitlines()[::-1] if x.startswith('HATA ')), 'Olmadı.')))
+            else: gd.set_text(tr_('Kaydedildi.'))
+        threading.Thread(target=is_, daemon=True).start()
+    s.connect('notify::active', deg); giz.add(r)
+g = ortak.gizlilik(); Y = lambda ad: lambda v: ortak.yetki(ad, 'ac' if v else 'kapat'); gd = L('')
+giz.add(L(tr_('Gizlilik'), True, 'x-large')); giz.add(L(tr_('FATEM OS senden veri toplamaz: hesap açtırmaz, reklam göstermez, kullanımını izlemez.')))
+anahtar(tr_('Güvenlik duvarı'), tr_('İnternetten bilgisayarına izinsiz bağlanılmasını engeller.'), g.get('duvar', False), Y('duvar'))
+anahtar(tr_('İzleyici engeli'), tr_('Bilinen reklam ve izleme adreslerini bütün programlarda engeller. Bazı siteler bozulursa kapat.'), g.get('izleyici', False), Y('izleyici'))
+if ortak.kablosuz(): anahtar(tr_('Wi-Fi kimliğini gizle'), tr_('Her Wi-Fi ağına farklı bir kimlik gösterir, böylece ağlar arasında izlenemezsin.'), g.get('kimlik', False), Y('wifi-kimlik'))
+anahtar(tr_('İndirilenleri tara'), tr_('İndirilen dosyalar kendiliğinden taranır.'), ortak.oku().get('kalkan_indirme', True), lambda v: (ortak.yaz(kalkan_indirme=v), (0, ''))[1])
+giz.add(gd); giz.add(L(tr_('Bir program kamerayı açınca haber verilir.'))); giz.add(L(tr_('FATEM kendiliğinden yalnızca şunlara bağlanır: GitHub (yeni sürüm), Ubuntu (programlar ve saat), ClamAV (virüs listesi). Saat bozuksa Google ve Cloudflare\'den de saat sorulur.')))
+koruma(); doldur(); w.show_all()
+if '--karantina' in sys.argv: st.set_visible_child_name('karantina')
+if '--tara' in sys.argv[:-1]: y = sys.argv[sys.argv.index('--tara')+1]; os.path.exists(y) and basla([os.path.abspath(y)])
+Gtk.main()

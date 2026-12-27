@@ -21,6 +21,7 @@ def getir(u, h=None):
 def denetle():
     j = json.loads(getir(open('/usr/lib/fatem/kaynak').read().strip())); return j if num(j['surum']) > num(ortak.SURUM) else None
 if '--sessiz' in sys.argv:
+    ortak.yetki('saat-duzelt')
     try: j = denetle()
     except Exception: j = None
     if j: subprocess.run(['fatem-ctl', 'guncelleme ' + j['surum']])

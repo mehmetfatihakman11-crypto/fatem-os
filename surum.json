@@ -1,23 +1,25 @@
 {
- "surum": "1.3",
- "url": "https://raw.githubusercontent.com/mehmetfatihakman11-crypto/fatem-os/main/indir/FATEM-Guncelleme-1.3.run",
- "sha256": "b91f1cd61c96a367d388b246c754839e031a9ee65b4c1b9fa93064d71a597c46",
+ "surum": "1.4",
+ "url": "https://raw.githubusercontent.com/mehmetfatihakman11-crypto/fatem-os/main/indir/FATEM-Guncelleme-1.4.run",
+ "sha256": "f659a06b0afc7d0c16b2a6e4329e24ff9435b6898fb1bbf7584f178ca61f29ef",
  "notlar": {
   "tr": [
-   "Gerçek bilgisayar desteği (deneysel): ekran kartı ve Wi-Fi sürücüleri",
-   "Wi-Fi penceresi: görev çubuğundaki ağ simgesine tıkla",
-   "Pil göstergesi ve ekran parlaklığı",
-   "Uyku ve laptop kapağını kapatma desteği",
-   "Klavyedeki ses ve parlaklık tuşları çalışır",
-   "Kurulum, içinde Windows veya dosya olan diski açıkça uyarır"
+   "GAMING MODE: Win + G ile tam güç, Gaming teması ve canlı göstergeler",
+   "5 tema: FATEM Klasik, Gaming, Kristal, Gece, Kod (Denetim Masası > Kişiselleştirme)",
+   "FATEM Kalkan: virüs tarama, karantina, indirilenleri ve USB bellekleri tarama",
+   "Gizlilik: güvenlik duvarı, izleyici engeli, Wi-Fi kimliğini gizleme, kamera uyarısı",
+   "Yazılımcı Merkezi: geliştirme araçları ve tek tıkla yeni proje",
+   "FATEM Kamera: fotoğraf ve video",
+   "Düzeltme: pili bitmiş bilgisayarlarda saat internetten kendiliğinden düzelir"
   ],
   "en": [
-   "Real PC support (experimental): graphics and Wi-Fi drivers",
-   "Wi-Fi window: click the network icon in the taskbar",
-   "Battery indicator and screen brightness",
-   "Sleep and laptop lid support",
-   "Volume and brightness keys work",
-   "Setup clearly warns about disks that contain Windows or files"
+   "GAMING MODE: full power, the Gaming theme and live gauges with Win + G",
+   "5 themes: FATEM Classic, Gaming, Crystal, Night, Code (Control Panel > Personalize)",
+   "FATEM Shield: virus scan, quarantine, scanning of downloads and USB drives",
+   "Privacy: firewall, tracker blocking, hidden Wi-Fi identity, camera alert",
+   "Developer Center: coding tools and one-click new projects",
+   "FATEM Camera: photos and videos",
+   "Fix: the clock corrects itself from the internet on computers with a dead battery"
   ]
  }
 }

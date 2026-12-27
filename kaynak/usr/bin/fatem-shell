@@ -4,11 +4,11 @@ import gi, sys, os, time, math, socket, threading, calendar, shutil, re
 sys.path.insert(0, '/usr/lib/fatem')
 for n, v in (('Gtk', '3.0'), ('Gdk', '3.0'), ('Wnck', '3.0'), ('GdkX11', '3.0'), ('PangoCairo', '1.0')): gi.require_version(n, v)
 from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf, Wnck, Pango, PangoCairo, GdkX11
-import cairo, ortak
+import cairo, ortak, tema
 from ortak import calistir, RENK
 from dil import AYLAR, GUNLER, KISA
 Gtk.Widget.set_default_direction(Gtk.TextDirection.LTR)
-GLib.set_prgname('fatem-shell'); ayar = ortak.oku(); EV = os.path.expanduser('~'); BH = 40
+GLib.set_prgname('fatem-shell'); ayar = ortak.oku(); EV = os.path.expanduser('~'); TK = tema.kimlik(ayar); T = tema.T[TK]; BH = T['bh']; BI = BH-T['ic'][1]-T['ic'][2]
 SOK = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'fatem-shell.sock')
 def simge(ad, b, yedek='application-x-executable'):
     t = Gtk.IconTheme.get_default()
@@ -30,6 +30,7 @@ def saydam(w):
 def yuv(c, x, y, w, h, r):
     c.new_sub_path(); c.arc(x+w-r, y+r, r, -math.pi/2, 0); c.arc(x+w-r, y+h-r, r, 0, math.pi/2); c.arc(x+r, y+h-r, r, math.pi/2, math.pi); c.arc(x+r, y+r, r, math.pi, 1.5*math.pi); c.close_path()
 def cam(c, x, y, w, h, r=0, a=.80):
+    if T['zemin']: yuv(c, x+.5, y+.5, w-1, h-1, r) if r else c.rectangle(x, y, w, h); c.set_source_rgba(*T['zemin'][:3], max(a, T['zemin'][3]) if r else T['zemin'][3]); c.fill(); return
     R, G, B = RENK.get(ayar['renk'], RENK['mavi']); g = cairo.LinearGradient(0, y, 0, y+min(h, 60))
     k = lambda f: [min(1, q*f+(f-1)*.12) for q in (R, G, B)]
     g.add_color_stop_rgba(0, *k(2.1), a); g.add_color_stop_rgba(.45, *k(1.3), a); g.add_color_stop_rgba(.5, *k(.95), a+.05); g.add_color_stop_rgba(1, *k(.8), a+.05)
@@ -57,6 +58,12 @@ def calistir_penceresi():
 def ayarla(**k):
     global ayar
     ortak.yaz(**k); ayar = ortak.oku()
+def tema_sec(n):
+    if ayar['oyun_modu']: calistir(['fatem-oyun', '--kapat', '--tema', n]); return
+    ayarla(tema=n); yenile_tema()
+def yenile_tema():        # tema değişince masaüstü kendini yeni görünümle yeniden başlatır
+    if tema.kimlik(ayar) == TK: return False
+    tema.uygula(ayar); os.execv(sys.executable, [sys.executable, '/usr/bin/fatem-shell', '--yeniden'])
 def kilitle(): calistir(['fatem-kilit'])
 def uyut(): calistir(ortak.YETKI + ['guc', 'suspend'])
 def isik(y):
@@ -144,11 +151,11 @@ class Masa(Gtk.Window):
         s.sec = set(); s.a.queue_draw(); return False
     def yerles(s, q): q['x'] = 6+q['h'][0]*s.IW; q['y'] = 8+q['h'][1]*s.IH
     def saat(s):
-        if 'sistem' in ayar['araclar']:
+        if 'sistem' in ayar['araclar'] or TK == 'gaming':
             v = list(map(int, open('/proc/stat').readline().split()[1:9])); t, b = sum(v), v[3]+v[4]
             if s.cpu0: s.cpu = 100*(1-(b-s.cpu0[1])/max(1, t-s.cpu0[0])); s.gec = s.gec[1:]+[s.cpu]
             s.cpu0 = (t, b)
-        if ayar['araclar']: s.a.queue_draw_area(s.W-176, 0, 176, 560)
+        if ayar['araclar'] or TK == 'gaming': s.a.queue_draw_area(s.W-176, 0, 176, 560)
         return True
     def arac(s, k):
         l = list(ayar['araclar']); l.remove(k) if k in l else l.append(k); ayarla(araclar=l); s.a.queue_draw()
@@ -165,6 +172,14 @@ class Masa(Gtk.Window):
                 if g == t.tm_mday: yuv(c, x+7+i*20, y+42+r*19, 18, 17, 3); c.set_source_rgba(.25, .62, 1, .9); c.fill()
                 if g: s.met(c, str(g), x+16+i*20, y+43+r*19, 'Open Sans 8', 1, 2)
         return 158
+    def hud(s, c, y):       # oyun modu göstergesi
+        x = s.W-166; yuv(c, x, y, 152, 296, 10); c.set_source_rgba(.035, .04, .075, .82); c.fill_preserve(); g = cairo.LinearGradient(x, y, x+152, y+296); g.add_color_stop_rgba(0, .1, .89, 1, .9); g.add_color_stop_rgba(1, 1, .18, .53, .9); c.set_source(g); c.set_line_width(1.5); c.stroke()
+        s.met(c, 'GAMING MODE', x+76, y+9, 'Open Sans Bold Italic 9', 1, 2); m = dict(re.findall(r'(\w+):\s+(\d+)', open('/proc/meminfo').read())); b = 100*(1-int(m['MemAvailable'])/int(m['MemTotal'])); d = ortak.sicaklik()
+        for i, (n, v, t) in enumerate((('CPU', s.cpu, f'%{s.cpu:.0f}'), ('RAM', b, f'%{b:.0f}'), ('°C', d or 0, f'{d}°' if d else '–'))):
+            X, Y = x+42, y+66+i*82; k = (.1, .89, 1) if v < 75 else (1, .75, .2) if v < 88 else (1, .18, .53)
+            for q, f, w in ((1, (1, 1, 1, .12), 6), (min(100, v)/100, (*k, .25), 11), (min(100, v)/100, (*k, 1), 5)): c.new_path(); c.arc(X, Y, 27, .75*math.pi, .75*math.pi+1.5*math.pi*max(.01, q)); c.set_source_rgba(*f); c.set_line_width(w); c.set_line_cap(1); c.stroke()
+            s.met(c, t, X, Y-10, 'Open Sans Bold 11', 1, 2); s.met(c, n, x+84, Y-11, 'Open Sans Bold Italic 13', .95)
+        s.met(c, 'Kapat:  Win + G', x+76, y+275, 'Open Sans 8', .7, 2); return 296
     def sistem(s, c, y):
         x = s.panel(c, y, 118); m = dict(re.findall(r'(\w+):\s+(\d+)', open('/proc/meminfo').read())); b = 100*(1-int(m['MemAvailable'])/int(m['MemTotal']))
         for i, (n, v, k) in enumerate((('İşlemci', s.cpu, (.3, .8, 1)), ('Bellek', b, (.4, .9, .45)))):
@@ -190,7 +205,8 @@ class Masa(Gtk.Window):
             y = 14
             if 'saat' in ayar['araclar']: s.kol(c, s.W-90, 90, 66); y = 174
             if 'takvim' in ayar['araclar']: y += s.takvim(c, y)+12
-            if 'sistem' in ayar['araclar']: s.sistem(c, y)
+            if TK == 'gaming': s.hud(c, y)
+            elif 'sistem' in ayar['araclar']: s.sistem(c, y)
         if s.kay:
             for i in s.sec: o = s.ogeler[i]; Gdk.cairo_set_source_pixbuf(c, o['pb'], o['x']+s.kay[0]+(s.IW-48)/2, o['y']+s.kay[1]+7); c.paint_with_alpha(.65)
         if s.kutu:
@@ -279,7 +295,7 @@ class Masa(Gtk.Window):
     def masa_menu(s, e):
         k = lambda n, t: (('✓  ' if n in ayar['araclar'] else '     ') + t, lambda: s.arac(n))
         menu([('Yenile', s.yukle), None, ('Yeni', [('Klasör', lambda: s.yeni('Yeni klasör')), ('Metin Belgesi', lambda: s.yeni('Yeni Metin Belgesi.txt', '')), ('Toplu iş dosyası (.bat)', lambda: s.yeni('Yeni.bat', '@echo off\necho Merhaba FATEM\npause\n'))]),
-              ('Komut penceresini burada aç', lambda: calistir(['fatem-cmd', '--dizin', s.d])), None, ('Araçlar', [k('saat', 'Saat'), k('takvim', 'Takvim'), k('sistem', 'İşlemci ve bellek')]), ('Simgeleri yeniden diz', s.diz), ('Ekran çözünürlüğü', lambda: calistir(['fatem-control', 'goruntu'])), ('Kişiselleştir', lambda: calistir(['fatem-control', 'kisisel']))], e)
+              ('Komut penceresini burada aç', lambda: calistir(['fatem-cmd', '--dizin', s.d])), None, ('Tema', [(('✓  ' if TK == n else '     ') + tema.T[n]['ad'], lambda n=n: tema_sec(n)) for n in tema.SIRA]), ('Araçlar', [k('saat', 'Saat'), k('takvim', 'Takvim'), k('sistem', 'İşlemci ve bellek')]), ('Simgeleri yeniden diz', s.diz), ('Ekran çözünürlüğü', lambda: calistir(['fatem-control', 'goruntu'])), ('Kişiselleştir', lambda: calistir(['fatem-control', 'kisisel']))], e)
     def tus(s, w, e):
         k = Gdk.keyval_name(e.keyval)
         if k == 'F5': s.yukle()
@@ -289,7 +305,7 @@ class Masa(Gtk.Window):
 
 # =================================================== BAŞLAT MENÜSÜ
 class Basla(Gtk.Window):
-    W, H = 420, 510
+    W, H = 420, 545
     def __init__(s):
         super().__init__(title='Başlat'); saydam(s); s.set_decorated(False); s.set_skip_taskbar_hint(True); s.set_skip_pager_hint(True); s.set_keep_above(True); s.set_type_hint(Gdk.WindowTypeHint.UTILITY); s.set_resizable(False)
         s.set_size_request(s.W, s.H); s.connect('draw', s.ciz); s.kapandi = 0; s.connect('focus-out-event', lambda *a: s.gizle()); s.connect('key-press-event', s.tus); s.get_style_context().add_class('basla')
@@ -299,7 +315,7 @@ class Basla(Gtk.Window):
         s.ara = Gtk.SearchEntry(placeholder_text='Programları ve dosyaları ara'); s.ara.set_margin_top(6); s.ara.connect('search-changed', s.arama); s.ara.connect('activate', s.ilk); sol.pack_start(s.ara, False, False, 0)
         sag = Gtk.Box(orientation=1, spacing=1); k.pack_start(sag, True, True, 0); s.pic = i = Gtk.Image(); i.set_margin_bottom(8); sag.pack_start(i, False, False, 2)
         U = lambda n: GLib.get_user_special_dir(n) or EV
-        for y in (('FATEM', EV), ('Belgeler', U(GLib.UserDirectory.DIRECTORY_DOCUMENTS)), ('Resimler', U(GLib.UserDirectory.DIRECTORY_PICTURES)), ('Müzik', U(GLib.UserDirectory.DIRECTORY_MUSIC)), ('İndirilenler', U(GLib.UserDirectory.DIRECTORY_DOWNLOAD)), None, ('Bilgisayar', '/'), ('Denetim Masası', ['fatem-control']), ('FATEM Asistan', ['fatem-asistan']), ('Oyun Merkezi', ['fatem-oyun']), ('FATEM Update', ['fatem-guncelle']), ('Görev Yöneticisi', ['xfce4-taskmanager']), ('Çalıştır...', calistir_penceresi)):
+        for y in (('FATEM', EV), ('Belgeler', U(GLib.UserDirectory.DIRECTORY_DOCUMENTS)), ('Resimler', U(GLib.UserDirectory.DIRECTORY_PICTURES)), ('Müzik', U(GLib.UserDirectory.DIRECTORY_MUSIC)), ('İndirilenler', U(GLib.UserDirectory.DIRECTORY_DOWNLOAD)), None, ('Bilgisayar', '/'), ('Denetim Masası', ['fatem-control']), ('FATEM Asistan', ['fatem-asistan']), ('Oyun Merkezi', ['fatem-oyun']), ('Oyun Modu', ['fatem-oyun', '--degistir']), ('FATEM Kalkan', ['fatem-kalkan']), ('FATEM Update', ['fatem-guncelle']), ('Görev Yöneticisi', ['xfce4-taskmanager']), ('Çalıştır...', calistir_penceresi)):
             if y is None: sag.pack_start(Gtk.Separator(), False, False, 4); continue
             b = Gtk.Button(relief=2); b.get_style_context().add_class('sag'); q = Gtk.Label(label=y[0], xalign=0, ellipsize=3); b.add(q); f = y[1]
             if y[0] == 'FATEM': s.adl = q
@@ -322,7 +338,7 @@ class Basla(Gtk.Window):
     def doldur(s):
         for l in (s.l1, s.l2): [c.destroy() for c in l.get_children()]
         s.hepsi = uygulamalar(); n = 0
-        for i in ('google-chrome', 'firefox', 'fatem-asistan', 'fatem-cmd', 'fatem-magaza', 'fatem-oyun', 'thunar', 'org.xfce.mousepad', 'galculator', 'mtpaint', 'fatem-claude', 'sol', 'fatem-yilan', 'org.gnome.Mines', 'discord', 'xfce4-screenshooter', 'fatem-kur'):
+        for i in ('google-chrome', 'firefox', 'fatem-asistan', 'fatem-cmd', 'fatem-magaza', 'fatem-oyun', 'fatem-kalkan', 'fatem-kamera', 'fatem-kod', 'thunar', 'org.xfce.mousepad', 'galculator', 'mtpaint', 'fatem-claude', 'sol', 'fatem-yilan', 'org.gnome.Mines', 'discord', 'xfce4-screenshooter', 'fatem-kur'):
             a = bul(i)
             if a and n < 10 and (i != 'fatem-kur' or ortak.canli()): s.l1.pack_start(s.dugme(a, 32), False, False, 0); n += 1
         G = (('İnternet', ('Network',)), ('Oyunlar', ('Game',)), ('Resim ve Grafik', ('Graphics',)), ('Ses ve Video', ('AudioVideo', 'Audio', 'Video')), ('Ofis', ('Office',)), ('Geliştirme', ('Development',)), ('Donatılar', ('Utility', 'TextEditor')), ('Ayarlar', ('Settings',)), ('Sistem', ('System',)), ('Diğer', None)); kalan = list(s.hepsi)
@@ -370,7 +386,10 @@ class Basla(Gtk.Window):
         if s.sonuc: s.sonuc.clicked()
         elif t: s.gizle(); calistir(['fatem-cmd']) if t.lower() in ('cmd', 'cmd.exe') else calistir(['python3', '/usr/lib/fatem/cmd.py', '-c', 'start ' + t])
     def ciz(s, w, c):
-        c.set_operator(cairo.OPERATOR_SOURCE); c.set_source_rgba(0, 0, 0, 0); c.paint(); c.set_operator(cairo.OPERATOR_OVER); cam(c, 0, 0, s.W, s.H, 7, .95); yuv(c, .5, .5, s.W-1, s.H-1, 7); c.set_line_width(1); c.set_source_rgba(0, .05, .12, .8); c.stroke(); yuv(c, 1.5, 1.5, s.W-3, s.H-3, 6); c.set_source_rgba(1, 1, 1, .35); c.stroke()
+        c.set_operator(cairo.OPERATOR_SOURCE); c.set_source_rgba(0, 0, 0, 0); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
+        if T['zemin']:
+            r = T['r']; cam(c, 0, 0, s.W, s.H, r, .97); g = cairo.LinearGradient(0, 0, s.W, s.H); g.add_color_stop_rgba(0, *T['vurgu'], .85); g.add_color_stop_rgba(1, *T.get('vurgu2', T['vurgu']), .85); yuv(c, 1, 1, s.W-2, s.H-2, r); c.set_source(g); c.set_line_width(1.3); c.stroke(); yuv(c, 7.5, 7.5, 256, s.H-15-40, max(3, r-4)); c.set_source_rgb(*T['liste']); c.fill(); return False
+        cam(c, 0, 0, s.W, s.H, 7, .95); yuv(c, .5, .5, s.W-1, s.H-1, 7); c.set_line_width(1); c.set_source_rgba(0, .05, .12, .8); c.stroke(); yuv(c, 1.5, 1.5, s.W-3, s.H-3, 6); c.set_source_rgba(1, 1, 1, .35); c.stroke()
         yuv(c, 7.5, 7.5, 256, s.H-15-40, 4); c.set_source_rgb(1, 1, 1); c.fill_preserve(); c.set_source_rgba(0, .1, .2, .6); c.stroke(); return False
     def tus(s, w, e):
         if e.keyval == Gdk.KEY_Escape: s.gizle(); return True
@@ -379,16 +398,16 @@ class Basla(Gtk.Window):
     def degistir(s):
         if s.get_visible(): s.ic = False; s.gizle(); return
         if time.time()-s.kapandi < .25: return
-        s.ara.set_text(''); s.yg.set_visible_child_name('sik'); s.yaz(); W, H = ekran(); s.move(0, H-BH-s.H); s.show(); s.move(0, H-BH-s.H); s.present_with_time(GdkX11.x11_get_server_time(cubuk.get_window())); s.ara.grab_focus(); cubuk.orb()
+        s.ara.set_text(''); s.yg.set_visible_child_name('sik'); s.yaz(); W, H = ekran(); x = {'tam': 0, 'yuzen': 8, 'orta': (W-s.W)//2}[T['yer']]; y = H-BH-s.H-(0 if T['yer'] == 'tam' else 6); s.move(x, y); s.show(); s.move(x, y); s.present_with_time(GdkX11.x11_get_server_time(cubuk.get_window())); s.ara.grab_focus(); cubuk.orb()
 
 # =================================================== GÖREV ÇUBUĞU
 class Cubuk(Gtk.Window):
     def __init__(s):
         super().__init__(title='Görev Çubuğu'); saydam(s); s.set_type_hint(Gdk.WindowTypeHint.DOCK); s.set_decorated(False); s.set_accept_focus(False); s.stick(); s.set_keep_above(True); s.get_style_context().add_class('cubuk'); s.connect('draw', s.ciz)
-        k = Gtk.Box(); s.add(k); s.ob = Gtk.EventBox(visible_window=False); s.oi = Gtk.Image(); s.ob.add(s.oi); s.ob.set_size_request(58, BH); s.ob.connect('button-press-event', lambda w, e: basla.degistir() if e.button == 1 else menu([('Görev Yöneticisi', lambda: calistir(['xfce4-taskmanager'])), ('Denetim Masası', lambda: calistir(['fatem-control'])), ('Komut İstemi', lambda: calistir(['fatem-cmd'])), ('Çalıştır', calistir_penceresi)], e))
+        k = Gtk.Box(); s.add(k); k.set_margin_start(T['ic'][0]); k.set_margin_end(T['ic'][0]); k.set_margin_top(T['ic'][1]); k.set_margin_bottom(T['ic'][2]); oy = min(50, BI+(10 if BI == 40 else 0)) if TK != 'kristal' else 42; orta = Gtk.Box(spacing=4) if T['yer'] == 'orta' else None; s.ob = Gtk.EventBox(visible_window=False); s.oi = Gtk.Image(); s.ob.add(s.oi); s.ob.set_size_request(58, BI); s.ob.connect('button-press-event', lambda w, e: basla.degistir() if e.button == 1 else menu([('Görev Yöneticisi', lambda: calistir(['xfce4-taskmanager'])), ('Denetim Masası', lambda: calistir(['fatem-control'])), ('Komut İstemi', lambda: calistir(['fatem-cmd'])), ('Çalıştır', calistir_penceresi)], e))
         s.ob.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK); s.uz = False; s.ob.connect('enter-notify-event', lambda *a: s.orb(True)); s.ob.connect('leave-notify-event', lambda *a: s.orb(False))
-        s.op = {n: GdkPixbuf.Pixbuf.new_from_file_at_size(f'/usr/share/fatem/orb-{n}.png', 50, 50).new_subpixbuf(0, 5, 50, 40) for n in ('normal', 'hover', 'press')}; k.pack_start(s.ob, False, False, 0)
-        s.gor = Gtk.Box(spacing=2); k.pack_start(s.gor, True, True, 2); d = Gtk.Button(relief=2); d.get_style_context().add_class('goster'); d.set_size_request(12, BH); d.set_tooltip_text('Masaüstünü göster'); d.connect('clicked', lambda b: s.goster()); k.pack_end(d, False, False, 0)
+        s.op = {n: GdkPixbuf.Pixbuf.new_from_file_at_size(f'/usr/share/fatem/orb-{n}.png', oy, oy).new_subpixbuf(0, max(0, (oy-BI)//2), oy, min(oy, BI)) for n in ('normal', 'hover', 'press')}; (orta or k).pack_start(s.ob, False, False, 0)
+        s.gor = Gtk.Box(spacing=2); (orta.pack_start(s.gor, False, False, 2), k.set_center_widget(orta)) if orta else k.pack_start(s.gor, True, True, 2); d = Gtk.Button(relief=2); d.get_style_context().add_class('goster'); d.set_size_request(12, BI); d.set_tooltip_text('Masaüstünü göster'); d.connect('clicked', lambda b: s.goster()); k.pack_end(d, False, False, 0)
         s.sb = Gtk.Button(relief=2); s.sb.get_style_context().add_class('tepsi'); s.sl = Gtk.Label(justify=2); s.sb.add(s.sl); s.sb.connect('clicked', lambda b: s.acilir('takvim', b)); k.pack_end(s.sb, False, False, 0)
         s.si = Gtk.Image(); s.ni = Gtk.Image(); s.pi = Gtk.Image(); s.pl = None; s.uy = 101
         for i, f, t in ((s.si, lambda b: s.acilir('ses', b), 'Ses'), (s.ni, lambda b: calistir(['fatem-wifi', '--tepsi']) if ortak.kablosuz() else s.acilir('ag', b), 'Ağ'), (s.pi, lambda b: s.acilir('pil', b), 'Pil')):
@@ -410,7 +429,12 @@ class Cubuk(Gtk.Window):
         from Xlib import display, Xatom
         d = display.Display(); x = d.create_resource_object('window', g.get_xid()); x.change_property(d.intern_atom('_NET_WM_STRUT_PARTIAL'), Xatom.CARDINAL, 32, [0, 0, 0, BH, 0, 0, 0, 0, 0, 0, 0, W-1]); x.change_property(d.intern_atom('_NET_WM_STRUT'), Xatom.CARDINAL, 32, [0, 0, 0, BH]); d.sync(); d.close()
     def ciz(s, w, c):
-        W = s.get_allocated_width(); c.set_operator(cairo.OPERATOR_SOURCE); c.set_source_rgba(0, 0, 0, 0); c.paint(); c.set_operator(cairo.OPERATOR_OVER); cam(c, 0, 0, W, BH, 0, .84); c.set_source_rgba(0, 0, 0, .6); c.rectangle(0, 0, W, 1); c.fill(); c.set_source_rgba(1, 1, 1, .38); c.rectangle(0, 1, W, 1); c.fill(); return False
+        W = s.get_allocated_width(); c.set_operator(cairo.OPERATOR_SOURCE); c.set_source_rgba(0, 0, 0, 0); c.paint(); c.set_operator(cairo.OPERATOR_OVER); 
+        if T['yer'] == 'yuzen':
+            yuv(c, 8, 2, W-16, BH-9, T['r']); c.set_source_rgba(*T['zemin']); c.fill_preserve(); g = cairo.LinearGradient(8, 0, W-8, 0); g.add_color_stop_rgba(0, *T['vurgu'], 1); g.add_color_stop_rgba(.5, .48, .42, 1, .8); g.add_color_stop_rgba(1, *T['vurgu2'], 1); c.set_source(g); c.set_line_width(1.6); c.stroke(); return False
+        cam(c, 0, 0, W, BH, 0, .84)
+        if T['zemin']: c.set_source_rgba(*T['vurgu'], .55); c.rectangle(0, 0, W, 1); c.fill(); return False
+        c.set_source_rgba(0, 0, 0, .6); c.rectangle(0, 0, W, 1); c.fill(); c.set_source_rgba(1, 1, 1, .38); c.rectangle(0, 1, W, 1); c.fill(); return False
     def esle(s, y=False):
         s.h = {}
         for a in Gio.AppInfo.get_all():
@@ -432,7 +456,7 @@ class Cubuk(Gtk.Window):
         for i in [i for i in s.b if i not in g]: s.b.pop(i).destroy()
         for n, (i, l) in enumerate(g.items()):
             if i not in s.b:
-                b = Gtk.Button(relief=2); b.set_size_request(58, BH); b.get_style_context().add_class('gorev'); a = bul(i) if not i.startswith('w:') else None; b.add(Gtk.Image.new_from_pixbuf(simge(a.get_icon(), 30) if a else l[0].get_icon())); b.connect('clicked', s.tikla, i); b.connect('button-press-event', s.sag, i); b.connect('enter-notify-event', s.gir, i); b.connect('leave-notify-event', s.cik); s.gor.pack_start(b, False, False, 0); b.show_all(); s.b[i] = b
+                b = Gtk.Button(relief=2); b.set_size_request(58 if BI >= 40 else 50, BI if TK == 'klasik' else BI-8); b.get_style_context().add_class('gorev'); a = bul(i) if not i.startswith('w:') else None; b.add(Gtk.Image.new_from_pixbuf(simge(a.get_icon(), 30 if BI >= 40 else 22) if a else l[0].get_icon())); b.connect('clicked', s.tikla, i); b.connect('button-press-event', s.sag, i); b.connect('enter-notify-event', s.gir, i); b.connect('leave-notify-event', s.cik); s.gor.pack_start(b, False, False, 0); b.show_all(); s.b[i] = b
             b = s.b[i]; b.l = l; s.gor.reorder_child(b, n); c = b.get_style_context()
             for k, v in (('acik', bool(l)), ('coklu', len(l) > 1), ('etkin', ak in l if ak else False)): (c.add_class if v else c.remove_class)(k)
             a = bul(i) if not i.startswith('w:') else None; b.set_tooltip_text(None if l else a.get_name() if a else '')
@@ -547,6 +571,7 @@ class Bildirim:
         if w: w.destroy(); s.yay('NotificationClosed', n, neden); s.diz()
         return False
     def goster(s, n, uyg, ik, b, m, ey=(), t=-1, is_=None):
+        if ayar['oyun_modu'] and ik not in ('battery-caution', 'fatem-kalkan', 'fatem-oyun'): return       # oyun modunda yalnızca önemli bildirimler
         if n in s.l: s.l.pop(n).destroy()
         while len(s.l) >= 4: s.kapat(min(s.l))
         w = Gtk.Window(type=Gtk.WindowType.POPUP); w.get_style_context().add_class('balon'); k = Gtk.Box(spacing=10, border_width=11); e = Gtk.EventBox(visible_window=False); e.add(k); w.add(e); ik = ik[7:] if ik.startswith('file://') else ik; k.pack_start(Gtk.Image(pixbuf=simge(ik or uyg.lower().replace(' ', '-'), 32, 'dialog-information'), valign=1), False, False, 0)
@@ -591,6 +616,9 @@ def ortak_bak():
 ortak_bak.eski = ''
 def denetle(): calistir(['fatem-guncelle', '--sessiz']); return True
 def ilk_mesaj():
+    if '--yeniden' in sys.argv:
+        if not ortak.canli(): GLib.timeout_add_seconds(3*3600, denetle)
+        return False
     if ortak.canli(): bildirim.yerel('FATEM OS diske kurulu değil', 'İndirdiğin programlar bilgisayar kapanınca silinir. Kurmak için buraya tıkla.', 'fatem-kur', lambda: calistir(['fatem-kur']))
     n = EV + '/.config/fatem/yeni-surum'
     if os.path.exists(n): os.remove(n); bildirim.yerel(f'FATEM OS {ortak.SURUM} kuruldu', 'Yenilikleri görmek için buraya tıkla.', 'fatem-guncelle', lambda: calistir(['fatem-guncelle']))
@@ -636,12 +664,14 @@ CSS = b'''
 .oniz label { color: white; text-shadow: 0 1px 2px black; font: 9pt "Open Sans"; } .oniz button { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 3px; box-shadow: none; padding: 4px; } .oniz button:hover { background: rgba(255,255,255,.35); } .oniz button.kapa { padding: 0 6px; min-height: 0; } .oniz button.kapa:hover { background: linear-gradient(to bottom, #e59a80, #c23a18); }
 .acilir { background: #f4f8fc; border: 1px solid #5a7899; font: 9.5pt "Open Sans"; }
 '''
-p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 900)
+p = Gtk.CssProvider(); p.load_from_data(CSS + tema.css(TK).encode()); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 900)
 hos = Hos() if '--hosgeldin' in sys.argv else None
 def basla_her():
     global masa, cubuk, basla, bildirim
+    threading.Thread(target=tema.uygula, args=(ayar,), daemon=True).start()
     masa = Masa(); cubuk = Cubuk(); basla = Basla(); Gdk.Screen.get_default().connect('size-changed', lambda s: (masa.boyut(), masa.yukle(), cubuk.boyut(), cubuk.strut(), bildirim.diz(), basla.gizle())); bildirim = Bildirim(); uyku_izle(); GLib.timeout_add(20000, bosta); GLib.timeout_add(15000, ortak_bak); GLib.timeout_add(2500, lambda: ortak_bak() and False); GLib.timeout_add(6500, ilk_mesaj)
     if hos: hos.get_window().raise_()
+    GLib.timeout_add(500, lambda: open(os.path.join(os.path.dirname(SOK), 'fatem-hazir'), 'w').close())
     return False
 def komut(s, _):
     c = s.accept()[0]; k = c.recv(100).decode().strip(); c.close(); global ayar
@@ -654,7 +684,10 @@ def komut(s, _):
     if k == 'sustur': calistir('pactl set-sink-mute @DEFAULT_SINK@ toggle'); GLib.timeout_add(250, lambda: cubuk.durum() and False)
     if k.startswith('guncelleme ') and re.fullmatch(r'[\d.]{1,12}', k[11:]): bildirim.yerel('Yeni sürüm var', 'FATEM OS {} hazır. Kurmak için buraya tıkla.'.format(k[11:]), 'fatem-guncelle', lambda: calistir(['fatem-guncelle']))
     if k.startswith('kisayol '): GLib.idle_add(masa.yukle)
-    if k == 'ayar': ayar = ortak.oku(); masa.duvar(); basla.kisi(); cubuk.queue_draw(); basla.queue_draw(); cubuk.ciz_gorev()
+    if k == 'ayar':
+        ayar = ortak.oku()
+        if tema.kimlik(ayar) != TK: GLib.idle_add(yenile_tema); return True
+        masa.duvar(); basla.kisi(); cubuk.queue_draw(); basla.queue_draw(); cubuk.ciz_gorev()
     return True
 if os.path.exists(SOK): os.remove(SOK)
 so = socket.socket(socket.AF_UNIX); so.bind(SOK); so.listen(3); GLib.io_add_watch(so.fileno(), GLib.IO_IN, lambda f, c: komut(so, c))

@@ -3,7 +3,7 @@
 import gi, sys, os, re, subprocess, glob, shutil, datetime, socket
 sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
-import ortak, katalog
+import ortak, katalog, tema, cairo, math
 from ortak import cikti, calistir
 GLib.set_prgname('fatem-control')
 def L(t, b=False, s=None, **k):
@@ -28,8 +28,30 @@ def goruntu():
         if m[1] not in l: l.append(m[1]); c.append_text(m[1]); 
         if '*' in m[2]: c.set_active(l.index(m[1]))
     k.add(c); k.add(B('Uygula', lambda: e and c.get_active_text() and subprocess.run(['xrandr', '--output', e[1], '--mode', c.get_active_text()]))); k.add(L('VirtualBox penceresini büyüttüğünde çözünürlük kendiliğinden uyar. Uymazsa VirtualBox menüsünden Görünüm > Konuk Ekranını Otomatik Boyutlandır seçeneğini aç. BIOS\'ta sabit bir çözünürlük seçtiysen otomatik uyum kapanır.')); return k
+def onizleme(n):         # temanın küçük resmi
+    T = tema.T[n]; a = Gtk.DrawingArea(); a.set_size_request(150, 94)
+    try: p = GdkPixbuf.Pixbuf.new_from_file_at_scale(T['duvar'] or '/usr/share/backgrounds/fatem/1-FATEM.jpg', 150, 94, False)
+    except GLib.Error: p = None
+    def dik(c, x, y, w, h, r): c.new_sub_path(); c.arc(x+w-r, y+r, r, -math.pi/2, 0); c.arc(x+w-r, y+h-r, r, 0, math.pi/2); c.arc(x+r, y+h-r, r, math.pi/2, math.pi); c.arc(x+r, y+r, r, math.pi, 1.5*math.pi); c.close_path()
+    def ciz(_, c):
+        if p: Gdk.cairo_set_source_pixbuf(c, p, 0, 0); c.paint()
+        r = max(.5, T['r']/4); dik(c, 34, 16, 82, 50, r); c.set_source_rgb(*T['liste']); c.fill(); dik(c, 34, 16, 82, 9, r); z = T['zemin'] or (.45, .65, .88); c.set_source_rgb(*z[:3]); c.fill(); c.arc(110, 20.5, 2, 0, 7); c.set_source_rgb(.85, .25, .3); c.fill()
+        for i, w in enumerate((44, 58, 30)): c.rectangle(41, 32+i*9, w, 3); c.set_source_rgba(*(T['vurgu'] if i == 0 else (T['yazi'] if T['zemin'] else (.2, .3, .4))), .8 if i == 0 else .4); c.fill()
+        c.set_source_rgba(*(T['zemin'][:3] if T['zemin'] else (.1, .27, .48)), .95)
+        if T['yer'] == 'yuzen': dik(c, 4, 79, 142, 11, 4); c.fill_preserve(); c.set_source_rgb(*T['vurgu']); c.set_line_width(1); c.stroke()
+        else: c.rectangle(0, 82, 150, 12); c.fill()
+        x = 54 if T['yer'] == 'orta' else 11; y = 84.5 if T['yer'] == 'yuzen' else 88; c.arc(x, y, 4, 0, 7); c.set_source_rgb(.2, .6, .95); c.fill()
+        for i in range(4): c.rectangle(x+9+i*9, y-2.5, 5, 5); c.set_source_rgba(*T['yazi'], .75); c.fill()
+    a.connect('draw', ciz); return a
 def kisisel():
-    k = kutu(); k.add(L('Duvar kâğıdı', True, 'large')); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=4, column_spacing=6, row_spacing=6); h = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or ''
+    k = kutu(); k.add(L('Tema', True, 'large')); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=3, column_spacing=6, row_spacing=6); ay = ortak.oku(); d = []
+    def tsec(b, n):
+        if ortak.oku()['oyun_modu']: calistir(['fatem-oyun', '--kapat', '--tema', n])
+        else: ortak.yaz(tema=n); bildir('ayar')
+        for x, m in d: x.set_markup(('<b>✓ ' if m == n else '<b>') + tema.T[m]['ad'] + '</b>')
+    for n in tema.SIRA:
+        b = Gtk.Button(); q = Gtk.Box(orientation=1, spacing=5); q.add(onizleme(n)); m = Gtk.Label(); m.set_markup(('<b>✓ ' if n == tema.kimlik(ay) else '<b>') + tema.T[n]['ad'] + '</b>'); d.append((m, n)); q.add(m); b.add(q); b.connect('clicked', tsec, n); f.add(b)
+    k.add(f); k.add(L('Gaming teması, Oyun Modu açılınca (Win + G) kendiliğinden gelir.')); k.add(L('Duvar kâğıdı', True, 'large')); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=4, column_spacing=6, row_spacing=6); h = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or ''
     def sec(p): ortak.yaz(duvar=p); bildir('ayar')
     for p in sorted(glob.glob('/usr/share/backgrounds/fatem/*.jpg')) + [x for x in glob.glob(h + '/*') if x.lower().endswith(('.jpg', '.jpeg', '.png'))][:12]:
         try: b = Gtk.Button(image=Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 140, 84, True)))
@@ -41,6 +63,9 @@ def kisisel():
     k.add(r); k.add(L('Bildirimler', True, 'large')); k.add(anahtar('Sağ altta bildirim göster', ortak.oku()['bildirim'], lambda v: (ortak.yaz(bildirim=v), bildir('ayar')))); k.add(L('Saat, takvim ve işlemci araçları için masaüstüne sağ tıkla > Araçlar.')); return k
 def ses():
     k = kutu(); k.add(L('Ses düzeyi', True, 'large')); v = re.search(r'(\d+)%', cikti('pactl get-sink-volume @DEFAULT_SINK@')); o = Gtk.Scale.new_with_range(0, 0, 100, 1); o.set_value(int(v[1]) if v else 0); o.connect('value-changed', lambda o: calistir(f'pactl set-sink-volume @DEFAULT_SINK@ {int(o.get_value())}%')); k.add(o); k.add(B('Sesi dene', lambda: calistir(['paplay', '/usr/share/fatem/acilis.wav']))); return k
+def guvenlik():
+    k = kutu(); k.add(L('Güvenlik ve Gizlilik', True, 'large')); g = ortak.gizlilik(); v = lambda x: 'Açık' if g.get(x) else 'Kapalı'
+    k.add(tablo([('Güvenlik duvarı', v('duvar')), ('İzleyici engeli', v('izleyici')), ('Wi-Fi kimliğini gizleme', v('kimlik'))])); k.add(B('FATEM Kalkan', lambda: calistir(['fatem-kalkan']))); return k
 def tarih():
     k = kutu(); k.add(L('Tarih ve saat', True, 'large')); g = Gtk.Entry(text=datetime.datetime.now().strftime('%d.%m.%Y %H:%M'), halign=1); z = Gtk.ComboBoxText(halign=1); l = [x for x in cikti('timedatectl list-timezones').splitlines()]; s = cikti('timedatectl show -p Timezone --value')
     for x in l: z.append_text(x)
@@ -121,11 +146,11 @@ def geri_sayfa():
         def f(): k, c = ortak.yetki('nokta-don', r.kimlik); GLib.idle_add(d.set_text, (c.splitlines() or [''])[-1].replace('HATA ', '') if k else 'Geri yüklendi. Bilgisayarı yeniden başlat.')
         import threading; threading.Thread(target=f, daemon=True).start()
     h = Gtk.Box(spacing=8); h.add(B('Yeni nokta oluştur', yeni)); h.add(B('Seçilene dön', don)); k.add(h); k.add(d); doldur(); return k
-S = [('sistem', 'Sistem', 'computer', sistem), ('dil', 'Dil ve Klavye', 'preferences-desktop-locale', dil_sayfa), ('programlar', 'Programlar', 'fatem-magaza', programlar), ('kullanici', 'Kullanıcı', 'user-identity', kullanici), ('kisisel', 'Kişiselleştirme', 'preferences-desktop-wallpaper', kisisel), ('goruntu', 'Görüntü', 'video-display', goruntu), ('ses', 'Ses', 'audio-volume-high', ses), ('ag', 'Ağ', 'network-wired', ag), ('ortak', 'Ortak Klasör', 'folder-remote', ortak_klasor), ('geri', 'Geri Yükleme', 'document-revert', geri_sayfa), ('tarih', 'Tarih ve Saat', 'preferences-system-time', tarih)]
-w = Gtk.Window(title='Denetim Masası'); w.set_default_size(860, 660); w.set_icon_name('preferences-system'); w.connect('destroy', Gtk.main_quit); h = Gtk.Box(); w.add(h); l = Gtk.ListBox(); l.get_style_context().add_class('yan'); l.set_size_request(200, -1); h.pack_start(l, False, False, 0); g = Gtk.Box(); h.pack_start(g, True, True, 0)
+S = [('sistem', 'Sistem', 'computer', sistem), ('dil', 'Dil ve Klavye', 'preferences-desktop-locale', dil_sayfa), ('programlar', 'Programlar', 'fatem-magaza', programlar), ('kullanici', 'Kullanıcı', 'user-identity', kullanici), ('kisisel', 'Kişiselleştirme', 'preferences-desktop-wallpaper', kisisel), ('goruntu', 'Görüntü', 'video-display', goruntu), ('ses', 'Ses', 'audio-volume-high', ses), ('ag', 'Ağ', 'network-wired', ag), ('guvenlik', 'Güvenlik ve Gizlilik', 'fatem-kalkan', guvenlik), ('ortak', 'Ortak Klasör', 'folder-remote', ortak_klasor), ('geri', 'Geri Yükleme', 'document-revert', geri_sayfa), ('tarih', 'Tarih ve Saat', 'preferences-system-time', tarih)]
+w = Gtk.Window(title='Denetim Masası'); w.set_default_size(860, 660); w.set_position(1); w.set_icon_name('preferences-system'); w.connect('destroy', Gtk.main_quit); h = Gtk.Box(); w.add(h); l = Gtk.ListBox(); l.get_style_context().add_class('yan'); l.set_size_request(200, -1); h.pack_start(l, False, False, 0); g = Gtk.Box(); h.pack_start(g, True, True, 0)
 for _, a, i, _f in S: r = Gtk.Box(spacing=10, border_width=8); m = Gtk.Image.new_from_icon_name(i, 5); m.set_pixel_size(28); r.add(m); r.add(L(a)); l.add(r)
 def sec(_, r):
     if not r: return
     for c in g.get_children(): c.destroy()
-    s = S[r.get_index()]; w.set_title(s[1] + ' - Denetim Masası'); g.pack_start(s[3](), True, True, 0); g.show_all()
+    s = S[r.get_index()]; w.set_title(s[1] + ' - Denetim Masası'); q = Gtk.ScrolledWindow(hscrollbar_policy=2); q.add(s[3]()); g.pack_start(q, True, True, 0); g.show_all()
 l.connect('row-selected', sec); a = [x[0] for x in S]; l.select_row(l.get_row_at_index(a.index(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] in a else 0)); w.show_all(); Gtk.main()

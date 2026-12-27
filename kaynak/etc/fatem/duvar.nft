@@ -1,0 +1,18 @@
+#!/usr/sbin/nft -f
+# FATEM OS güvenlik duvarı: dışarı çıkış serbest, izinsiz giriş kapalı
+table inet fatem
+delete table inet fatem
+table inet fatem {
+  chain giris {
+    type filter hook input priority 0; policy drop;
+    ct state established,related accept
+    iif "lo" accept
+    ct state invalid drop
+    meta l4proto ipv6-icmp accept
+    ip protocol icmp limit rate 10/second accept
+    udp sport 67 udp dport 68 accept
+    udp sport 547 udp dport 546 accept
+    ip daddr 224.0.0.251 udp dport 5353 accept
+    ip6 daddr ff02::fb udp dport 5353 accept
+  }
+}

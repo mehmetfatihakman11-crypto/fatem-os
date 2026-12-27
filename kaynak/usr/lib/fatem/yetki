@@ -8,12 +8,16 @@ PAKET = re.compile(r'^[a-z0-9][a-z0-9+.\-]*[a-z0-9+]$')
 ORT = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'HOME': '/root', 'TERM': os.environ.get('TERM', 'dumb')}
 K = pwd.getpwuid(int(os.environ.get('SUDO_UID', 1000)))
 def cik(m): print('HATA ' + m, flush=True); sys.exit(1)
-def kos(*k, **a): sys.stdout.flush(); return subprocess.run(k, env=ORT, **a).returncode
+def kos(*k, **a):
+    sys.stdout.flush()
+    try: return subprocess.run(k, env=ORT, **a).returncode
+    except FileNotFoundError: return 127
 def cikti(*k): return subprocess.run(k, env=ORT, capture_output=True, text=True).stdout
 def canli(): return 'boot=live' in open('/proc/cmdline').read()
 def adim(y, m): print(f'YUZDE {y} {m}', flush=True)
 def apt(*a): return kos('apt-get', '-y', '-o', 'Dpkg::Progress-Fancy=' + ('1' if sys.stdout.isatty() else '0'), '-o', 'Dpkg::Options::=--force-confold', '-o', 'DPkg::Lock::Timeout=120', '-o', 'Acquire::http::Timeout=25', '-o', 'Acquire::Retries=2', *a)
 def liste():
+    a_saat_duzelt_sessiz()
     l = glob.glob('/var/lib/apt/lists/*Packages*')
     if not l or time.time() - max(map(os.path.getmtime, l)) > 86400: return apt('update', '-qq') == 0
     return True
@@ -92,12 +96,93 @@ def a_parlaklik(a):
     if len(a) != 1 or not re.match(r'^\d{1,3}$', a[0]) or not 1 <= int(a[0]) <= 100: cik('Değer yanlış')
     tur = lambda d: {'firmware': 0, 'platform': 1}.get(open(d + '/type').read().strip(), 2)
     for d in sorted(glob.glob('/sys/class/backlight/*'), key=tur)[:1]: m = int(open(d + '/max_brightness').read()); open(d + '/brightness', 'w').write(str(max(1, m*int(a[0])//100)))
+def a_guc_modu(a):       # oyun: işlemci tam güçte; normal: önceki ayarlar geri
+    if a not in (['oyun'], ['normal']): cik('Değer yanlış')
+    y = '/run/fatem/guc.json'; os.makedirs('/run/fatem', exist_ok=True)
+    def oku(p):
+        try: return open(p).read().strip()
+        except OSError: return ''
+    def yaz(p, v):
+        try: open(p, 'w').write(v)
+        except OSError: pass
+    if a == ['normal']:
+        if os.path.exists(y): [yaz(p, v) for p, v in json.load(open(y)).items()]; os.remove(y)
+        return
+    e = {}
+    for p in glob.glob('/sys/devices/system/cpu/cpufreq/policy*/scaling_governor'):
+        if 'performance' in oku(os.path.dirname(p) + '/scaling_available_governors').split(): e[p] = oku(p)
+    for p in glob.glob('/sys/devices/system/cpu/cpufreq/policy*/energy_performance_preference'):
+        if 'performance' in oku(os.path.dirname(p) + '/energy_performance_available_preferences').split(): e[p] = oku(p)
+    p = '/sys/firmware/acpi/platform_profile'
+    if 'performance' in oku(p + '_choices').split(): e[p] = oku(p)
+    if not os.path.exists(y): json.dump(e, open(y, 'w'))
+    [yaz(p, 'performance') for p in e]; print(len(e))
+# ---- saat: pili bitmiş bilgisayarlarda saat geri kalır, o zaman hiçbir site ve depo açılmaz
+def a_saat_duzelt(a):
+    if os.path.exists('/run/systemd/timesync/synchronized'): return
+    import email.utils
+    t = []
+    for h in ('archive.ubuntu.com', 'www.google.com', 'connectivitycheck.gstatic.com', 'www.cloudflare.com'):
+        s = time.monotonic(); r = subprocess.run(['curl', '-sI', '--max-time', '6', 'http://' + h + '/'], env=ORT, capture_output=True, text=True).stdout; m = re.search(r'^date: *(.+?)\r?$', r, re.M | re.I)
+        if m:
+            try: t.append(email.utils.parsedate_to_datetime(m[1]).timestamp() + (time.monotonic() - s)/2 - time.monotonic())
+            except (TypeError, ValueError): pass
+        if len(t) == 3: break
+    if len(t) < 2: cik('Saat alınamadı')
+    t.sort(); o = t[len(t)//2]
+    if t[-1] - t[0] > 300: cik('Saat kaynakları birbirini tutmuyor')       # tek bir sunucuya güvenme
+    g = o + time.monotonic()
+    if g < os.path.getmtime('/usr/lib/fatem/surum') - 3*86400: cik('Saat kaynağı güvenilir değil')
+    if abs(g - time.time()) > 90: time.clock_settime(time.CLOCK_REALTIME, g); kos('hwclock', '-w', stderr=subprocess.DEVNULL); print('duzeldi')
+    kos('timedatectl', 'set-ntp', 'true')
+# ---- FATEM Kalkan ve gizlilik
+PARCA = {'saat': 'util-linux-extra', 'kalkan': 'clamav clamav-freshclam', 'duvar': 'nftables', 'kamera': 'gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-pulseaudio'}
+def a_parca(a):
+    if not a or not all(x in PARCA for x in a): cik('Parça yok')
+    y = yuklu(); p = [q for x in a for q in PARCA[x].split() if q not in y]
+    if p:
+        liste(); r = apt('install', '--no-install-recommends', *p)
+        if 'clamav-freshclam' in p: kos('systemctl', 'disable', '--now', 'clamav-freshclam', stderr=subprocess.DEVNULL)
+        if r: cik('Parçalar indirilemedi. İnternet bağlantısını denetle.')
+def a_kalkan_yenile(a):
+    if not os.path.exists('/usr/bin/freshclam'): cik('FATEM Kalkan kurulu değil')
+    a_saat_duzelt_sessiz(); kos('systemctl', 'stop', 'clamav-freshclam', stderr=subprocess.DEVNULL); r = kos('nice', '-n', '10', 'freshclam', '--stdout')
+    if r: cik('Virüs listesi indirilemedi')
+def a_saat_duzelt_sessiz():
+    try: a_saat_duzelt([])
+    except SystemExit: pass
+G = D + '/gizlilik.json'
+def giz(**k):
+    try: j = json.load(open(G))
+    except (OSError, ValueError): j = {}
+    if k: j.update(k); json.dump(j, open(G, 'w')); os.chmod(G, 0o644)
+    return j
+def ackapa(a):
+    if a not in (['ac'], ['kapat']): cik('Değer yanlış')
+    return a == ['ac']
+def a_duvar(a):
+    v = ackapa(a)
+    if v and not os.path.exists('/usr/sbin/nft'): a_parca(['duvar'])
+    if kos('systemctl', *(('enable', '--now') if v else ('disable', '--now')), 'fatem-duvar', stderr=subprocess.DEVNULL): cik('Güvenlik duvarı değiştirilemedi')
+    giz(duvar=v)
+def a_izleyici(a):
+    v = ackapa(a); v and a_saat_duzelt_sessiz(); s = open('/etc/hosts').read(); s = re.sub(r'\n?# FATEM izleyici engeli başı\n.*?# FATEM izleyici engeli sonu\n', '\n', s, flags=re.S); n = 0
+    if v:
+        l = al('https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts').decode('utf8', 'replace'); h = sorted(set(re.findall(r'^0\.0\.0\.0 ([a-z0-9][a-z0-9._\-]*\.[a-z0-9\-]{2,})\s*(?:#.*)?$', l, re.M))); n = len(h)
+        if n < 1000: cik('Liste alınamadı')
+        s = s.rstrip('\n') + '\n# FATEM izleyici engeli başı\n' + ''.join('0.0.0.0 ' + x + '\n' for x in h) + '# FATEM izleyici engeli sonu\n'
+    open('/etc/hosts.fatem', 'w').write(s); os.chmod('/etc/hosts.fatem', 0o644); os.replace('/etc/hosts.fatem', '/etc/hosts'); kos('resolvectl', 'flush-caches', stderr=subprocess.DEVNULL); giz(izleyici=v, izleyici_sayi=n)
+def a_wifi_kimlik(a):
+    v = ackapa(a); p = '/etc/NetworkManager/conf.d/91-fatem-kimlik.conf'; os.makedirs(os.path.dirname(p), exist_ok=True)
+    if v: open(p, 'w').write('# Her Wi-Fi ağına farklı donanım adresi gösterilir\n[connection]\nwifi.cloned-mac-address=stable\nipv6.ip6-privacy=2\n')
+    elif os.path.exists(p): os.remove(p)
+    kos('systemctl', 'reload', 'NetworkManager', stderr=subprocess.DEVNULL); giz(kimlik=v)
 def a_saat_dilimi(a):
     if len(a) != 1 or a[0] not in cikti('timedatectl', 'list-timezones').split(): cik('Saat dilimi yok')
     sys.exit(kos('timedatectl', 'set-timezone', a[0]))
 def a_saat(a):
     if len(a) != 1 or not re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$', a[0]): cik('Tarih biçimi yanlış')
-    kos('timedatectl', 'set-ntp', 'false'); sys.exit(kos('date', '-s', a[0], stdout=subprocess.DEVNULL))
+    kos('timedatectl', 'set-ntp', 'false'); r = kos('date', '-s', a[0], stdout=subprocess.DEVNULL); kos('hwclock', '-w', stderr=subprocess.DEVNULL); kos('timedatectl', 'set-ntp', 'true'); sys.exit(r)
 def a_ortak(a): os.execve('/usr/lib/fatem/ortak-klasor', ['ortak-klasor'], dict(ORT, SUDO_UID=str(K.pw_uid)))
 def klavye(l, v): open('/etc/default/keyboard', 'w').write(f'XKBMODEL="pc105"\nXKBLAYOUT="{l}"\nXKBVARIANT="{v}"\nBACKSPACE="guess"\n')
 def a_klavye(a):
@@ -146,7 +231,7 @@ def al(u, f=None):
 def num(v): return [int(x) for x in re.findall(r'\d+', v)]
 def a_net_guncelle(a):
     if canli(): cik('FATEM OS diske kurulu değil')
-    adim(1, 'Güncelleme indiriliyor'); j = json.loads(al(open('/usr/lib/fatem/kaynak').read().strip()))
+    a_saat_duzelt_sessiz(); adim(1, 'Güncelleme indiriliyor'); j = json.loads(al(open('/usr/lib/fatem/kaynak').read().strip()))
     if num(j['surum']) <= num(open('/usr/lib/fatem/surum').read()): cik('En yeni sürümü kullanıyorsun')
     t = tempfile.mkdtemp(prefix='fatem-'); f = t + '/g.fatem'; al(j['url'], f)
     if hashlib.sha256(open(f, 'rb').read()).hexdigest() != j['sha256'].lower(): shutil.rmtree(t); cik('İndirilen dosya bozuk')

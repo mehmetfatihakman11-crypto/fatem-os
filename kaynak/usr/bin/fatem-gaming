@@ -1,0 +1,60 @@
+#!/usr/bin/python3
+# Gaming Mode geçiş animasyonu.  --ac | --kapat
+import gi, sys, os, time, math, random, subprocess
+for n, v in (('Gtk', '3.0'), ('Gdk', '3.0'), ('PangoCairo', '1.0')): gi.require_version(n, v)
+from gi.repository import Gtk, Gdk, GLib, Pango, PangoCairo
+import cairo
+sys.path.insert(0, '/usr/lib/fatem')
+from dil import tr_
+GLib.set_prgname('fatem-gaming'); ac = '--kapat' not in sys.argv; SON = 4.6 if ac else 1.9
+A, P, M = (.10, .89, 1), (1, .18, .53), (.48, .42, 1)
+w = Gtk.Window(type=Gtk.WindowType.POPUP); s = w.get_screen(); W, H = s.get_width(), s.get_height(); w.set_app_paintable(True); w.set_visual(s.get_rgba_visual() or s.get_system_visual()); w.move(0, 0); w.resize(W, H); w.set_keep_above(True)
+random.seed(5); CIZ = [(random.random()*6.283, random.random(), random.choice((A, A, P, M)), .6+random.random()) for _ in range(70)]
+yum = lambda x: max(0, min(1, x)); cik = lambda x: 1-(1-yum(x))**4
+def yazi(m, b, r1, r2):      # eğik, parlak yazı: bir kez çizilir, sonra yalnızca büyütülür
+    f = cairo.ImageSurface(cairo.FORMAT_ARGB32, 8, 8); l = PangoCairo.create_layout(cairo.Context(f)); l.set_font_description(Pango.FontDescription(f'Open Sans Ultra-Bold {b}')); l.set_text(m, -1); x, y = l.get_pixel_size(); k = 30
+    f = cairo.ImageSurface(cairo.FORMAT_ARGB32, int(x+y*.3+2*k), y+2*k); c = cairo.Context(f); c.transform(cairo.Matrix(1, 0, -.22, 1, k+y*.22, k)); PangoCairo.update_layout(c, l); PangoCairo.layout_path(c, l); yol = c.copy_path()
+    for g, a in ((22, .05), (15, .08), (9, .13), (4, .25)): c.append_path(yol); c.set_source_rgba(*r1, a); c.set_line_width(g); c.set_line_join(1); c.stroke()
+    g = cairo.LinearGradient(0, 0, x, 0); g.add_color_stop_rgb(0, *r1); g.add_color_stop_rgb(1, *r2); c.append_path(yol); c.set_source(g); c.fill(); g = cairo.LinearGradient(0, 0, 0, y); g.add_color_stop_rgba(.3, 1, 1, 1, .85); g.add_color_stop_rgba(.55, 1, 1, 1, .05); c.append_path(yol); c.set_source(g); c.fill(); return f
+B = min(W, H*1.7); Y1 = yazi('GAMING MODE', int(B*.052), A, M); Y2 = yazi('ON' if ac else 'OFF', int(B*.095), P if ac else (.5, .55, .65), (1, .62, .25) if ac else (.8, .84, .9))
+def koy(c, f, x, y, k, a):
+    if a <= 0: return
+    c.save(); c.translate(x, y); c.scale(k, k); c.set_source_surface(f, -f.get_width()/2, -f.get_height()/2); c.paint_with_alpha(yum(a)); c.restore()
+def metin(c, m, b, x, y, r, a, ort=True):
+    l = w.create_pango_layout(m); l.set_font_description(Pango.FontDescription(f'Open Sans Semi-Bold {b}')); g = l.get_pixel_size()[0]; c.move_to(x-g/2 if ort else x, y); c.set_source_rgba(*r, a); PangoCairo.show_layout(c, l); c.new_path()
+def kadran(c, X, Y, R, v, a):
+    for i in range(61):
+        q = .75*math.pi+1.5*math.pi*i/60; d = i/60 <= v; u = 1 if i % 10 == 0 else .55; r = (A if i < 34 else M if i < 46 else P) if d else (.3, .35, .45); c.move_to(X+R*math.cos(q), Y+R*math.sin(q)); c.line_to(X+(R-R*.13*u)*math.cos(q), Y+(R-R*.13*u)*math.sin(q)); c.set_source_rgba(*r, a*(1 if d else .35)); c.set_line_width(4 if d else 2); c.stroke()
+    q = .75*math.pi+1.5*math.pi*v; c.move_to(X, Y); c.line_to(X+R*.8*math.cos(q), Y+R*.8*math.sin(q)); c.set_source_rgba(1, 1, 1, a); c.set_line_width(4); c.set_line_cap(1); c.stroke(); c.arc(X, Y, 8, 0, 7); c.set_source_rgba(*P, a); c.fill()
+t0 = [None]
+def ciz(_, c):
+    if t0[0] is None: t0[0] = time.monotonic(); subprocess.Popen(['paplay', '/usr/share/fatem/gaming-' + ('ac' if ac else 'kapat') + '.wav'], stderr=subprocess.DEVNULL)
+    t = time.monotonic()-t0[0]; X, Y = W/2, H/2; c.set_operator(cairo.OPERATOR_SOURCE); so = 1-yum((t-(SON-.6))/.6); c.set_source_rgba(.015, .02, .045, min(1, t/.3)*so if t > .3 or True else 1); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
+    if not ac:
+        koy(c, Y1, X, Y-B*.05, 1, yum(t/.25)*so); koy(c, Y2, X, Y+B*.08, 1+.25*(1-cik((t-.2)/.4)), yum((t-.2)/.25)*so); return True
+    hiz = yum(t/1.7)**2*(1 if t < 1.78 else max(.12, 1-(t-1.78)*2)); R = math.hypot(X, Y)
+    for q, f, r, h in CIZ:                         # merkezden akan ışık çizgileri
+        p = (f+t*h*(.35+hiz*1.5)) % 1; d = 40+R*p**1.8; u = 20+R*.35*hiz*p; c.move_to(X+d*math.cos(q), Y+d*math.sin(q)); c.line_to(X+(d+u)*math.cos(q), Y+(d+u)*math.sin(q)); c.set_source_rgba(*r, yum(t/.4)*(.15+.75*p)*so*(1 if t < 1.78 else .55)); c.set_line_width(1+2.6*p); c.stroke()
+    if t < 1.95:                                   # devir göstergesi
+        v = .08+.5*cik((t-.3)/.5) if t < .85 else .36 if t < .95 else .36+.64*cik((t-.95)/.75); kadran(c, X, Y, B*.19, min(1, v+.012*math.sin(t*70)), yum(t/.35)*(1-yum((t-1.75)/.2)))
+    if t > 1.78:
+        e = t-1.78; f = max(0, 1-e/.35); sar = 9*max(0, 1-e/.45)*math.sin(e*75)
+        if f: c.set_source_rgba(.85, .97, 1, f*.9); c.paint()
+        for i, r in enumerate((A, P)):             # şok dalgası
+            q = cik((e-i*.09)/.9); c.new_path(); c.arc(X, Y, R*1.05*q, 0, 7); c.set_source_rgba(*r, .8*(1-q)); c.set_line_width(10*(1-q)+1); c.stroke()
+        for y in (-1, 1): g = cairo.LinearGradient(X-W*.45, 0, X+W*.45, 0); g.add_color_stop_rgba(0, *A, 0); g.add_color_stop_rgba(.5, 1, 1, 1, .95*so); g.add_color_stop_rgba(1, *P, 0); u = W*.45*cik(e/.4); c.rectangle(X-u, Y+y*B*.165-1, 2*u, 2); c.set_source(g); c.fill()
+        koy(c, Y1, X+sar, Y-B*.055, 1+1.1*(1-cik(e/.28)), min(1, e/.08)*so); koy(c, Y2, X-sar, Y+B*.075, 1+2.4*(1-cik((e-.32)/.3)), yum((e-.32)/.1)*so)
+        for i, m in enumerate((tr_('Tam güç'), tr_('Bildirimler sessiz'), tr_('Gaming teması'))):
+            q = cik((e-.8-i*.18)/.35); metin(c, '✓  ' + m, 13, X+(i-1)*B*.21, Y+B*.19+20*(1-q), (.8, .95, 1), q*so*.95)
+    return True
+HZ = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'fatem-hazir'); bas = time.time(); bek = [0]
+def hazir():
+    try: return os.path.getmtime(HZ) > bas
+    except OSError: return False
+def tik(*_):
+    n = time.monotonic()           # yeni masaüstü hazır değilse son kare biraz daha bekler
+    if t0[0] and n-t0[0] > SON-.65 and bek[0] < 7 and not hazir(): bek[0] += n-tik.o; t0[0] += n-tik.o
+    tik.o = n
+    if t0[0] and time.monotonic()-t0[0] > SON: Gtk.main_quit(); return False
+    w.queue_draw(); w.get_window().raise_(); return True
+w.connect('draw', ciz); w.show_all(); w.get_window().set_cursor(Gdk.Cursor.new_for_display(Gdk.Display.get_default(), Gdk.CursorType.BLANK_CURSOR)); w.add_tick_callback(tik); tik.o = time.monotonic(); GLib.timeout_add(int(SON*1000)+9000, Gtk.main_quit); Gtk.main()

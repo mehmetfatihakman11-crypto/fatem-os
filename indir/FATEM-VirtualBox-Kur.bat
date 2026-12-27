@@ -3,12 +3,12 @@ setlocal
 title FATEM OS - VirtualBox
 cd /d "%~dp0"
 set "AD=FATEM OS"
-set "ISO=%~dp0FATEM-OS-1.3.iso"
+set "ISO=%~dp0FATEM-OS-1.4.iso"
 set "LOGO=%~dp0fatem-bios.bmp"
 set "VB=%ProgramFiles%\Oracle\VirtualBox\VBoxManage.exe"
 if defined VBOX_MSI_INSTALL_PATH set "VB=%VBOX_MSI_INSTALL_PATH%VBoxManage.exe"
 if not exist "%VB%" echo VirtualBox bulunamadi. Once VirtualBox'i kur. & pause & exit /b 1
-if not exist "%ISO%" echo FATEM-OS-1.3.iso bu dosyayla ayni klasorde olmali. & pause & exit /b 1
+if not exist "%ISO%" echo FATEM-OS-1.4.iso bu dosyayla ayni klasorde olmali. & pause & exit /b 1
 "%VB%" showvminfo "%AD%" >nul 2>&1
 if not errorlevel 1 goto baslat
 

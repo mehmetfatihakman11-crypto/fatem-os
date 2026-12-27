@@ -1,0 +1,9 @@
+[Unit]
+Description=FATEM Kalkan listesi
+ConditionPathExists=/usr/bin/freshclam
+ConditionPathExistsGlob=/var/lib/clamav/daily.c*d
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/fatem/yetki kalkan-yenile
+SuccessExitStatus=1
+Nice=15

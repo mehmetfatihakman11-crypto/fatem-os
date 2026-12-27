@@ -1,12 +1,22 @@
 #!/usr/bin/python3
 # FATEM Oyun Merkezi.  --ac / --kapat: Oyun Modu
-import gi, sys, subprocess, threading, os, re
+import gi, sys, subprocess, threading, os, re, time, fcntl, shutil
 sys.path.insert(0, '/usr/lib/fatem')
-import ortak
+import ortak, tema
 def xf(k, t, v): subprocess.run(['xfconf-query', '-c', 'xfwm4', '-p', '/general/' + k, '-n', '-t', t, '-s', v], capture_output=True)
-def mod(ac):
-    xf('use_compositing', 'bool', 'false' if ac else 'true'); subprocess.run(['pkill', '-STOP' if ac else '-CONT', '-x', 'tumblerd'], capture_output=True); ortak.yaz(oyun_modu=ac); subprocess.run(['fatem-ctl', 'ayar'])
-if '--ac' in sys.argv or '--kapat' in sys.argv: mod('--ac' in sys.argv); sys.exit()
+def mod(ac, gorsel=True, yeni=None):
+    if gorsel: ortak.calistir(['fatem-gaming', '--ac' if ac else '--kapat']); time.sleep(1.5 if ac else .5)      # tema, animasyon ekranı kapatırken değişir
+    ortak.yaz(oyun_modu=ac, **({'tema': yeni} if yeni in tema.T else {})); tema.uygula(ortak.oku()); ortak.yetki('guc-modu', 'oyun' if ac else 'normal')
+    xf('use_compositing', 'bool', 'true'); xf('unredirect_overlays', 'bool', 'true')       # tam ekran oyunlarda efektler zaten devre dışı kalır
+    subprocess.run(['pkill', '-STOP' if ac else '-CONT', '-x', 'tumblerd'], capture_output=True); subprocess.run(['fatem-ctl', 'ayar'], capture_output=True)
+if {'--ac', '--kapat', '--degistir', '--sifirla'} & set(sys.argv):
+    kf = open(os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'fatem-oyun.lock'), 'w')
+    try: fcntl.flock(kf, fcntl.LOCK_EX | fcntl.LOCK_NB)         # tuşa üst üste basılırsa tek geçiş
+    except OSError: sys.exit(0)
+    acik = ortak.oku()['oyun_modu']
+    if '--sifirla' in sys.argv: acik and mod(False, False)
+    else: mod(not acik if '--degistir' in sys.argv else '--ac' in sys.argv, yeni=sys.argv[sys.argv.index('--tema')+1] if '--tema' in sys.argv[:-1] else None)
+    sys.exit()
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib, Gio
 import katalog
@@ -14,9 +24,11 @@ from dil import tr_
 GLib.set_prgname('fatem-oyun')
 w = Gtk.Window(title=tr_('Oyun Merkezi'), icon_name='fatem-oyun'); w.set_default_size(820, 600); w.connect('destroy', Gtk.main_quit); k = Gtk.Box(orientation=1); w.add(k)
 u = Gtk.Box(spacing=14, border_width=14); u.get_style_context().add_class('yan'); u.add(Gtk.Image(icon_name='fatem-oyun', pixel_size=56)); v = Gtk.Box(orientation=1, spacing=4, valign=3); t = Gtk.Label(xalign=0); t.set_markup('<span size="x-large" weight="bold">' + tr_('Oyun Merkezi') + '</span>'); v.add(t); d = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=tr_('Ekran kartı denetleniyor...')); v.add(d); u.pack_start(v, True, True, 0)
-m = Gtk.Box(spacing=8, valign=3); m.add(Gtk.Label(label=tr_('Oyun Modu'))); a = Gtk.Switch(active=ortak.oku().get('oyun_modu', False)); a.connect('notify::active', lambda s, _: threading.Thread(target=mod, args=(s.get_active(),), daemon=True).start()); a.set_tooltip_text(tr_('Pencere efektlerini kapatır, oyunlara daha çok güç kalır')); m.add(a); u.pack_end(m, False, False, 0); k.pack_start(u, False, False, 0)
+m = Gtk.Box(spacing=8, valign=3); m.add(Gtk.Label(label=tr_('Oyun Modu'))); a = Gtk.Switch(active=ortak.oku().get('oyun_modu', False)); a.connect('notify::active', lambda s, _: s.get_active() != ortak.oku()['oyun_modu'] and ortak.calistir(['fatem-oyun', '--ac' if s.get_active() else '--kapat'])); a.set_tooltip_text(tr_('İşlemciyi tam güce alır, bildirimleri susturur ve Gaming temasını açar (Win + G)')); m.add(a); u.pack_end(m, False, False, 0); k.pack_start(u, False, False, 0)
 s = Gtk.ScrolledWindow(hscrollbar_policy=2); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=2, homogeneous=True, column_spacing=8, row_spacing=8, border_width=12, valign=1); s.add(f); k.pack_start(s, True, True, 0)
-def ac(x): Gio.DesktopAppInfo.new_from_filename('/usr/share/applications/' + x).launch([], None)
+def ac(x):               # GameMode ve MangoHud kuruluysa oyun onlarla başlar (FPS göstergesi yalnızca Oyun Modunda)
+    k = (['mangohud'] if shutil.which('mangohud') and ortak.oku()['oyun_modu'] else []) + (['gamemoderun'] if shutil.which('gamemoderun') else [])
+    ortak.calistir(k + ['gtk-launch', x])
 def doldur():
     for c in f.get_children(): c.destroy()
     H = [(tr_('Yılan'), tr_('FATEM ile gelir'), 'fatem-yilan', 'fatem-yilan.desktop', None), (tr_('Mayın Tarlası'), tr_('FATEM ile gelir'), 'org.gnome.Mines', 'org.gnome.Mines.desktop', None), (tr_('Solitaire'), tr_('FATEM ile gelir'), 'gnome-aisleriot', 'sol.desktop', None)] + [(p['ad'], tr_(p['bilgi']), p['simge'], p.get('masa'), n) for n, p in katalog.K.items() if p.get('oyun')]

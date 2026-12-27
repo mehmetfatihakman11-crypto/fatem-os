@@ -583,3 +583,108 @@ Ağlar aranıyor...|Searching for networks...
 İnternete bağlan|Connect to the internet
 Dil dosyaları ve programlar için internet gerekir. İstersen bu adımı atlayabilirsin.|Internet is needed for language files and programs. You can skip this step.
 Atla|Skip
+Kapat:  Win + G|Turn off:  Win + G
+FATEM Kalkan|FATEM Shield
+Tema|Theme
+Güvenlik ve Gizlilik|Security and Privacy
+Gaming teması, Oyun Modu açılınca (Win + G) kendiliğinden gelir.|The Gaming theme turns on by itself with Game Mode (Win + G).
+Açık|On
+Güvenlik duvarı|Firewall
+İzleyici engeli|Tracker blocking
+Wi-Fi kimliğini gizleme|Hide Wi-Fi identity
+Bilgisayarın saati yanlıştı, internetten düzeltildi.|The clock was wrong and has been corrected from the internet.
+İnternet bağlantısı yok. Görev çubuğundaki ağ simgesinden bağlan.|No internet connection. Connect with the network icon in the taskbar.
+İşlemciyi tam güce alır, bildirimleri susturur ve Gaming temasını açar (Win + G)|Runs the processor at full power, silences notifications and turns on the Gaming theme (Win + G)
+Tam güç|Full power
+Bildirimler sessiz|Notifications off
+Gaming teması|Gaming theme
+Koruma|Protection
+Karantina|Quarantine
+Gizlilik|Privacy
+İnternetten bilgisayarına izinsiz bağlanılmasını engeller.|Blocks unwanted connections to your computer.
+Bilinen reklam ve izleme adreslerini bütün programlarda engeller. Bazı siteler bozulursa kapat.|Blocks known ad and tracking addresses in all programs. Turn it off if a site breaks.
+İndirilenleri tara|Scan downloads
+İndirilen dosyalar kendiliğinden taranır.|Downloaded files are scanned automatically.
+Koruma indiriliyor, bu birkaç dakika sürebilir...|Downloading protection, this may take a few minutes...
+Tara|Scan
+Virüs listesi yükleniyor...|Loading the virus list...
+FATEM OS senden veri toplamaz: hesap açtırmaz, reklam göstermez, kullanımını izlemez.|FATEM OS does not collect data from you: no accounts, no ads, no usage tracking.
+Wi-Fi kimliğini gizle|Hide Wi-Fi identity
+Her Wi-Fi ağına farklı bir kimlik gösterir, böylece ağlar arasında izlenemezsin.|Shows a different identity to each Wi-Fi network, so you are harder to follow between networks.
+Bir program kamerayı açınca haber verilir.|You are told when a program turns on the camera.
+FATEM kendiliğinden yalnızca şunlara bağlanır: GitHub (yeni sürüm), Ubuntu (programlar ve saat), ClamAV (virüs listesi). Saat bozuksa Google ve Cloudflare'den de saat sorulur.|On its own, FATEM only connects to: GitHub (new versions), Ubuntu (programs and time), ClamAV (virus list). If the clock is wrong, Google and Cloudflare are also asked for the time.
+Virüs tarama motoru ve virüs listesi internetten indirilir (yaklaşık 250 MB).|The virus scanner and the virus list are downloaded from the internet (about 250 MB).
+Klasör seç...|Choose folder...
+Buradaki dosyalar kilitlidir ve çalışamaz. Emin değilsen geri yükleme, sil.|Files here are locked and cannot run. If you are not sure, delete them instead of restoring.
+USB bellek takıldı|USB drive connected
+Virüslere karşı taramak için buraya tıkla.|Click here to scan it for viruses.
+Durdur|Stop
+Korumayı kur|Set up protection
+Hızlı tarama|Quick scan
+Tam tarama|Full scan
+Listeyi yenile|Update list
+Tarama için yeterli boş bellek yok. Açık programları kapatıp yeniden dene.|Not enough free memory to scan. Close some programs and try again.
+Tarama durduruldu.|Scan stopped.
+Hepsini karantinaya al|Quarantine all
+Karantina boş.|Quarantine is empty.
+Geri yükle|Restore
+Zararlı dosya bulundu|Harmful file found
+Kamera açıldı|Camera turned on
+Virüs listesi: {}|Virus list: {}
+Tarama yapılamadı. Virüs listesini yenileyip tekrar dene.|The scan failed. Update the virus list and try again.
+Bu dosya zararlı olabilir. Geri yüklensin mi?|This file may be harmful. Restore it?
+Koruma kurulmamış|Protection is not set up
+Virüs listesi indiriliyor...|Downloading the virus list...
+Bilinen bir tehdit bulunmadı.|No known threats found.
+{} dosya çok büyük olduğu için tam taranmadı.|{} files were too large to scan completely.
+{} zararlı dosya bulundu|{} harmful files found
+Dosyalar karantinaya alındı, artık çalışamazlar.|The files are in quarantine and can no longer run.
+{} karantinaya alındı.|{} was quarantined.
+{} kamerayı kullanıyor.|{} is using the camera.
+Virüs listesi eskimiş|The virus list is out of date
+Koruma hazır|Protection is ready
+{} dosya tarandı|{} files scanned
+{} dosya taşınamadı.|{} files could not be moved.
+İndiriliyor...|Downloading...
+Kamera için küçük bir parça indirilmesi gerekiyor.|A small component needs to be downloaded for the camera.
+Kamera|Camera
+Kamera açılamadı. Başka bir program kullanıyor olabilir.|Could not open the camera. Another program may be using it.
+Video çek|Record video
+Kamera bulunamadı. Laptoplarda kamera bazen bir tuşla kapatılır.|No camera found. On laptops the camera can be turned off with a key.
+Yeniden dene|Try again
+Fotoğraf çek|Take photo
+Ayna|Mirror
+3 saniye bekle|Wait 3 seconds
+Videoda ses|Sound in video
+Parçalar indirilemedi. İnternet bağlantısını denetle.|Could not download the components. Check the internet connection.
+Kamera açılamadı.|Could not open the camera.
+Kaydedildi: {}|Saved: {}
+Normal|Normal
+Siyah beyaz|Black and white
+Canlı|Vivid
+Sıcak|Warm
+Yazılımcı Merkezi|Developer Center
+Kod yazmak için gereken araçlar tek tıkla kurulur.|The tools you need for coding, installed with one click.
+Proje adı|Project name
+Oluştur|Create
+Yeni proje:|New project:
+Proje adında yalnızca harf, rakam, boşluk ve çizgi olabilir.|Project names can only contain letters, numbers, spaces and dashes.
+Bu adda bir proje zaten var.|A project with this name already exists.
+Proje oluşturuldu: {}|Project created: {}
+Kurulu|Installed
+Python araçları|Python tools
+Oyun içinde FPS ve sıcaklık gösterir (Oyun Modunda)|Shows FPS and temperature in games (in Game Mode)
+JavaScript çalıştırma ortamı ve npm|JavaScript runtime and npm
+pip ve sanal ortamlar|pip and virtual environments
+Derleyici, hata ayıklayıcı ve CMake|Compiler, debugger and CMake
+Java geliştirme kiti (JDK)|Java development kit (JDK)
+Go dili|Go language
+Rust dili ve cargo|Rust language and cargo
+Kapsayıcılar (sudo docker ile kullanılır)|Containers (use with sudo docker)
+Hafif kod editörü, eski bilgisayarlar için|Light code editor for older computers
+SQLite veritabanı|SQLite database
+Güvenlik duvarı değiştirilemedi|Could not change the firewall
+Liste alınamadı|Could not get the list
+Virüs listesi indirilemedi|Could not download the virus list
+FATEM Kalkan kurulu değil|FATEM Shield is not installed
+Güvenlik parçaları ekleniyor|Adding security components

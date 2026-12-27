@@ -1,6 +1,7 @@
-Gerçek bilgisayar desteği (deneysel): ekran kartı ve Wi-Fi sürücüleri
-Wi-Fi penceresi: görev çubuğundaki ağ simgesine tıkla
-Pil göstergesi ve ekran parlaklığı
-Uyku ve laptop kapağını kapatma desteği
-Klavyedeki ses ve parlaklık tuşları çalışır
-Kurulum, içinde Windows veya dosya olan diski açıkça uyarır
+GAMING MODE: Win + G ile tam güç, Gaming teması ve canlı göstergeler
+5 tema: FATEM Klasik, Gaming, Kristal, Gece, Kod (Denetim Masası > Kişiselleştirme)
+FATEM Kalkan: virüs tarama, karantina, indirilenleri ve USB bellekleri tarama
+Gizlilik: güvenlik duvarı, izleyici engeli, Wi-Fi kimliğini gizleme, kamera uyarısı
+Yazılımcı Merkezi: geliştirme araçları ve tek tıkla yeni proje
+FATEM Kamera: fotoğraf ve video
+Düzeltme: pili bitmiş bilgisayarlarda saat internetten kendiliğinden düzelir

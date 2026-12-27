@@ -1,0 +1,7 @@
+[Unit]
+Description=FATEM saat denetimi
+[Timer]
+OnBootSec=20s
+OnUnitInactiveSec=5min
+[Install]
+WantedBy=timers.target

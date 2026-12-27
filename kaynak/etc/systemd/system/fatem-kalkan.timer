@@ -1,0 +1,7 @@
+[Unit]
+Description=FATEM Kalkan listesi
+[Timer]
+OnBootSec=15min
+OnUnitInactiveSec=1d
+[Install]
+WantedBy=timers.target

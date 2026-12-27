@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+# FATEM Yazılımcı Merkezi: geliştirme araçları ve yeni proje
+import gi, sys, os, re, shutil, subprocess, threading
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib, Gio
+import ortak, katalog
+from dil import tr_
+GLib.set_prgname('fatem-kod'); w = Gtk.Window(title=tr_('Yazılımcı Merkezi'), icon_name='fatem-kod'); w.set_default_size(820, 600); w.set_position(1); w.connect('destroy', Gtk.main_quit); k = Gtk.Box(orientation=1); w.add(k)
+u = Gtk.Box(spacing=14, border_width=14); u.get_style_context().add_class('yan'); u.add(Gtk.Image(icon_name='fatem-kod', pixel_size=56)); v = Gtk.Box(orientation=1, spacing=4, valign=3); t = Gtk.Label(xalign=0); t.set_markup('<span size="x-large" weight="bold">' + GLib.markup_escape_text(tr_('Yazılımcı Merkezi')) + '</span>'); v.add(t); d = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=tr_('Kod yazmak için gereken araçlar tek tıkla kurulur.')); v.add(d); u.pack_start(v, True, True, 0); k.pack_start(u, False, False, 0)
+P = {'Python': ('main.py', 'print("Merhaba FATEM!")\n', 'python3 main.py'), 'Web (HTML)': ('index.html', '<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <title>FATEM</title>\n  <style>body { font-family: sans-serif; text-align: center; margin-top: 20vh; }</style>\n</head>\n<body>\n  <h1>Merhaba FATEM!</h1>\n  <button onclick="this.textContent = ++this.dataset.n" data-n="0">0</button>\n</body>\n</html>\n', 'xdg-open index.html'), 'Node.js': ('index.js', "console.log('Merhaba FATEM!');\n", 'node index.js'), 'C': ('main.c', '#include <stdio.h>\n\nint main(void) {\n    puts("Merhaba FATEM!");\n    return 0;\n}\n', 'gcc main.c -o program && ./program')}
+y = Gtk.Box(spacing=8, border_width=12); y.add(Gtk.Label(label=tr_('Yeni proje:'))); ad = Gtk.Entry(placeholder_text=tr_('Proje adı'), max_length=40); y.add(ad); tur = Gtk.ComboBoxText(); [tur.append_text(x) for x in P]; tur.set_active(0); y.add(tur)
+def olustur(*_):
+    n = ad.get_text().strip()
+    if not re.match(r'^[\w][\w .\-]*$', n): d.set_text(tr_('Proje adında yalnızca harf, rakam, boşluk ve çizgi olabilir.')); return
+    h = os.path.join(os.path.expanduser('~'), 'Projeler' if ortak.oku() and tr_('Belgeler') == 'Belgeler' else 'Projects', n)
+    if os.path.exists(h): d.set_text(tr_('Bu adda bir proje zaten var.')); return
+    f, i, c = P[tur.get_active_text()]; os.makedirs(h); open(os.path.join(h, f), 'w').write(i); open(os.path.join(h, 'README.md'), 'w').write(f'# {n}\n\n```\n{c}\n```\n')
+    if shutil.which('git'): subprocess.run(['git', 'init', '-q', h], capture_output=True)
+    d.set_text(tr_('Proje oluşturuldu: {}').format(h.replace(os.path.expanduser('~'), '~')))
+    if shutil.which('code'): ortak.calistir(['code', h])
+    elif shutil.which('geany'): ortak.calistir(['geany', os.path.join(h, f)])
+    else: ortak.calistir(['mousepad', os.path.join(h, f)])
+b = Gtk.Button(label=tr_('Oluştur')); b.connect('clicked', olustur); ad.connect('activate', olustur); y.add(b); k.pack_start(y, False, False, 0); k.pack_start(Gtk.Separator(), False, False, 0)
+s = Gtk.ScrolledWindow(hscrollbar_policy=2); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=2, homogeneous=True, column_spacing=8, row_spacing=8, border_width=12, valign=1); s.add(f); k.pack_start(s, True, True, 0)
+def doldur():
+    for c in f.get_children(): c.destroy()
+    for n, p in katalog.K.items():
+        if not p.get('kod'): continue
+        q = katalog.kurulu(p); m = p.get('masa'); x = Gtk.Box(spacing=10, border_width=8); x.add(Gtk.Image(icon_name=p['simge'], pixel_size=40)); z = Gtk.Box(orientation=1, valign=3); l = Gtk.Label(xalign=0, ellipsize=3); l.set_markup('<b>' + GLib.markup_escape_text(tr_(p['ad'])) + '</b>'); z.add(l); z.add(Gtk.Label(label=tr_(p['bilgi']), xalign=0, wrap=True, max_width_chars=24, lines=3, ellipsize=3)); x.pack_start(z, True, True, 0)
+        o = Gtk.Button(label=(tr_('Aç') if m else tr_('Kurulu')) if q else tr_('İndir'), valign=3, sensitive=bool(m) or not q); o.connect('clicked', lambda _, q=q, m=m, n=n: ortak.calistir(['gtk-launch', m] if q else ['fatem-cmd', 'indir', n])); x.pack_end(o, False, False, 0); r = Gtk.Frame(); r.add(x); f.add(r)
+    f.show_all(); return False
+w.connect('focus-in-event', lambda *_: GLib.idle_add(doldur) and False); doldur(); w.show_all(); Gtk.main()

@@ -26,8 +26,8 @@ tar -tf "$Y/dosyalar.tar" > "$T/var"; cat "$Y/yeni.txt" >> "$T/var"
 while read -r f; do grep -qxF "$f" "$T/var" && continue; if [ -e "/$f" ]; then echo "$f" >> "$T/eski"; else echo "$f" >> "$Y/yeni.txt"; fi; done < "$T/liste"
 [ -s "$T/eski" ] && tar -C / -rf "$Y/dosyalar.tar" -T "$T/eski"
 echo "$E" > /var/lib/fatem/yedek/son
-s 45 "Dosyalar kuruluyor"; mkdir -p "$T/d"; tar -C "$T/d" -xzf "$T/veri.tgz" ./etc/sudoers.d/fatem 2>/dev/null || tar -C "$T/d" -xzf "$T/veri.tgz" etc/sudoers.d/fatem; visudo -cqf "$T/d/etc/sudoers.d/fatem" || h "Paket hatalı."
-tar -C / --no-same-owner --no-overwrite-dir -xzpf "$T/veri.tgz"
+s 45 "Dosyalar kuruluyor"; mkdir -p "$T/d"; tar --warning=no-timestamp -C "$T/d" -xzf "$T/veri.tgz" ./etc/sudoers.d/fatem 2>/dev/null || tar --warning=no-timestamp -C "$T/d" -xzf "$T/veri.tgz" etc/sudoers.d/fatem; visudo -cqf "$T/d/etc/sudoers.d/fatem" || h "Paket hatalı."
+tar -C / --warning=no-timestamp --no-same-owner --no-overwrite-dir -xzpf "$T/veri.tgz"
 s 75 "Ayarlar yapılıyor"
 update-desktop-database -q || true; update-desktop-database -q /usr/local/share/applications || true; update-mime-database /usr/share/mime 2>/dev/null || true; gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
 K=fatem; EV=/home/$K
@@ -40,5 +40,9 @@ X="$EV/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"; [
 chown root:root /etc/sudoers.d/fatem; chmod 440 /etc/sudoers.d/fatem; id -nG $K | grep -qw sudo || usermod -aG sudo $K
 [ -f /var/lib/fatem/dil ] || echo tr > /var/lib/fatem/dil
 if command -v glxinfo >/dev/null; then :; else s 88 "Oyun desteği ekleniyor"; (setsid -w apt-get update -qq && setsid -w apt-get install -y -qq --no-install-recommends mesa-utils) >/dev/null 2>&1 < /dev/null || true; fi
+s 90 "Güvenlik parçaları ekleniyor"; systemctl daemon-reload || true
+(setsid -w /usr/lib/fatem/yetki parca duvar saat kalkan kamera) >/dev/null 2>&1 < /dev/null || true
+timedatectl set-ntp true 2>/dev/null || true; systemctl enable --now fatem-saat.timer fatem-kalkan.timer >/dev/null 2>&1 || true
+if [ ! -f /var/lib/fatem/gizlilik.json ]; then [ -x /usr/sbin/nft ] && /usr/lib/fatem/yetki duvar ac >/dev/null 2>&1 < /dev/null || true; [ -x /usr/sbin/NetworkManager ] && /usr/lib/fatem/yetki wifi-kimlik ac >/dev/null 2>&1 < /dev/null || true; fi
 rm -rf "${T:?}"; sync; s 100 "FATEM OS $S kuruldu. Bilgisayarı yeniden başlat."
 exit 0

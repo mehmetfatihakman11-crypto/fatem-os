@@ -7,7 +7,7 @@ Windows 7 tarzı masaüstüyle gelen ücretsiz bir işletim sistemi. Sanal makin
 
 **[Son sürüm / Latest release](../../releases/latest)**
 
-1. `FATEM-OS-1.3.iso`, `FATEM-VirtualBox-Kur.bat` ve `fatem-bios.bmp` dosyalarını aynı klasöre indir. *(Download all three into the same folder.)*
+1. `FATEM-OS-1.4.iso`, `FATEM-VirtualBox-Kur.bat` ve `fatem-bios.bmp` dosyalarını aynı klasöre indir. *(Download all three into the same folder.)*
 2. [VirtualBox](https://www.virtualbox.org/) kurulu olsun. *(Install VirtualBox.)*
 3. `FATEM-VirtualBox-Kur.bat` dosyasını çalıştır. *(Run the .bat file. It creates and starts the virtual machine.)*
 
@@ -22,16 +22,16 @@ Hayır. ISO, 64 bit başka sanal makinelerde de açılabilir. *(No. The ISO can 
 | VirtualBox | Önerilen, otomatik kurulum dosyası var · *Recommended, setup file included* |
 | QEMU | Denendi, çalışıyor · *Tested, works* |
 | VMware, Hyper-V | Sürücüleri içinde, henüz denenmedi · *Drivers included, not tested yet* |
-| Gerçek bilgisayar / Real PC | ✅ Dell Inspiron laptopta (2012, Intel i5) diske kurulup test edildi, sorunsuz çalıştı. Diğer modellerde henüz denenmedi, bu yüzden destek hâlâ deneysel · *✅ Installed and tested on a Dell Inspiron laptop (2012, Intel i5), works without problems. Not yet tried on other models, so support is still experimental* |
+| Gerçek bilgisayar / Real PC | ✅ 1.3, Dell Inspiron laptopta (2012, Intel i5) diske kurulup test edildi ve çalıştı. Tek sorun, saat pili bittiği için geri kalan saatti; 1.4 bunu kendisi düzeltir. Diğer modellerde henüz denenmedi, destek hâlâ deneysel · *✅ 1.3 was installed and tested on a Dell Inspiron laptop (2012, Intel i5) and works. The only issue was a wrong clock caused by a dead battery, which 1.4 corrects by itself. Not yet tried on other models, so support is still experimental* |
 
-VirtualBox dışında: yeni bir 64 bit Linux (Ubuntu) makinesi oluştur, 4 GB RAM ve 30 GB disk ver, `FATEM-OS-1.3.iso` dosyasını CD olarak tak ve başlat. Hyper-V'de Güvenli Önyükleme'yi (Secure Boot) kapat. `.bat` dosyaları yalnızca VirtualBox içindir.
+VirtualBox dışında: yeni bir 64 bit Linux (Ubuntu) makinesi oluştur, 4 GB RAM ve 30 GB disk ver, `FATEM-OS-1.4.iso` dosyasını CD olarak tak ve başlat. Hyper-V'de Güvenli Önyükleme'yi (Secure Boot) kapat. `.bat` dosyaları yalnızca VirtualBox içindir.
 *Elsewhere: create a 64-bit Linux (Ubuntu) VM with 4 GB RAM and a 30 GB disk, attach the ISO as a CD and start it. Turn off Secure Boot in Hyper-V. The .bat files are for VirtualBox only.*
 
 ## Gerçek bilgisayar / Real PC (deneysel · experimental)
 
 > **Dikkat:** Diske kurulum o diskteki Windows dahil **her şeyi siler**. Önce yedek al. *Warning: installing erases **everything** on that disk, including Windows. Back up first.*
 
-1. En az 2 GB'lık bir USB belleğe `FATEM-OS-1.3.iso` dosyasını [balenaEtcher](https://etcher.balena.io/) ile yaz. Bellekteki her şey silinir. *(Write the ISO to a USB stick of 2 GB or more. The stick is erased.)*
+1. En az 2 GB'lık bir USB belleğe `FATEM-OS-1.4.iso` dosyasını [balenaEtcher](https://etcher.balena.io/) ile yaz. Bellekteki her şey silinir. *(Write the ISO to a USB stick of 2 GB or more. The stick is erased.)*
 2. Bilgisayarı USB'den başlat. Secure Boot açıksa kapat. *(Boot from USB. Turn off Secure Boot if it is on.)*
 3. **Önce denemek istiyorum** seçeneğiyle ekranı, Wi-Fi'yi ve sesi dene. Bu seçenek diske kurulum yapmaz. *(Choose to try it first. This does not install anything to the disk.)*
 4. Görüntü gelmezse açılış menüsünden **Güvenli Mod**'u seç. *(No picture? Choose Safe Mode in the boot menu.)*
@@ -40,6 +40,11 @@ Intel, AMD ve eski NVIDIA ekran kartlarının ve yaygın Wi-Fi kartlarının sü
 
 ## Özellikler / Features
 
+- 🎮 **GAMING MODE** (Win + G): işlemciyi tam güce alır, bildirimleri susturur, Gaming temasını ve canlı göstergeleri açar · *full power, quiet notifications, Gaming theme and live gauges*
+- 🎨 5 tema: FATEM Klasik, Gaming, Kristal, Gece, Kod · *5 themes*
+- 🛡️ FATEM Kalkan: ClamAV ile virüs tarama, karantina, güvenlik duvarı, izleyici engeli, kamera uyarısı · *Virus scan (ClamAV), quarantine, firewall, tracker blocking, camera alert*
+- 💻 Yazılımcı Merkezi: VS Code, Git, Python, Node.js, C/C++, Docker ve dahası · *Developer Center*
+- 📷 FATEM Kamera · *Camera app*
 - 100 dil, 60+ klavye düzeni · *100 languages*
 - Başlat menüsü, pencere önizlemeleri, bildirimler, araçlar · *Start menu, previews, notifications, gadgets*
 - FATEM Mağaza ve `indir chrome` yazılabilen komut istemi · *Store and command prompt*
@@ -47,9 +52,15 @@ Intel, AMD ve eski NVIDIA ekran kartlarının ve yaygın Wi-Fi kartlarının sü
 - Geri yükleme noktaları ve tek tıkla güncelleme · *Restore points, one-click updates*
 - Oyun Merkezi (3D için `FATEM-Oyun-Ayari.bat`) · *Game Center*
 
+## Gizlilik / Privacy
+
+FATEM OS hesap açtırmaz, reklam göstermez ve kullanım verisi toplamaz. Kendiliğinden yalnızca şunlara bağlanır: GitHub (yeni sürüm), Ubuntu (programlar ve saat), ClamAV (virüs listesi). Saat bozuksa Google ve Cloudflare sunucularından da saat sorulur. Senin kurduğun programların (Chrome, Discord gibi) kendi gizlilik kuralları vardır.
+*No accounts, no ads, no usage data. On its own it only connects to GitHub (new versions), Ubuntu (programs, time) and ClamAV (virus list); if the clock is wrong, Google and Cloudflare servers are also asked for the time. Programs you install have their own privacy rules.*
+
 ## Bilmen gerekenler / Good to know
 
 - FATEM OS, Linux çekirdeği ve Ubuntu 24.04 paketleri üzerine kuruludur. Ubuntu, Canonical, Microsoft veya Oracle ile bağlantısı yoktur. *Built on Linux and Ubuntu packages. Not affiliated with Canonical, Microsoft or Oracle.*
+- Hiçbir antivirüs her şeyi yakalayamaz; FATEM Kalkan bilinen tehditleri arar. *No antivirus catches everything; FATEM Shield looks for known threats.*
 - Hile korumalı oyunlar (Valorant, Roblox gibi) çalışmaz. *Games with anti-cheat do not work.*
 - Bu bir hobi projesi. Önemli dosyalarını yedekle. *A hobby project. Back up important files.*
 

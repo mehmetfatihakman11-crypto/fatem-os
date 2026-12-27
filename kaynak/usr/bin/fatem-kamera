@@ -1,0 +1,99 @@
+#!/usr/bin/python3
+# FATEM Kamera: fotoğraf ve video
+import gi, sys, os, time, glob, threading
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib, GdkPixbuf
+import ortak
+from dil import tr_
+GLib.set_prgname('fatem-kamera'); w = Gtk.Window(title='FATEM ' + tr_('Kamera'), icon_name='fatem-kamera'); w.set_default_size(760, 600); w.set_position(1); ana = Gtk.Box(orientation=1); w.add(ana); D = {}; TEST = os.environ.get('FATEM_KAMERA_TEST')
+try:
+    gi.require_version('Gst', '1.0'); from gi.repository import Gst; Gst.init(None); gst = all(Gst.ElementFactory.find(x) for x in ('gtksink', 'v4l2src', 'vp8enc', 'webmmux'))
+except (ValueError, ImportError): gst = False
+def mesaj(m, b=None, f=None):
+    [c.destroy() for c in ana.get_children()]; k = Gtk.Box(orientation=1, spacing=14, valign=3, halign=3); k.add(Gtk.Image(icon_name='fatem-kamera', pixel_size=96)); l = Gtk.Label(label=m, wrap=True, max_width_chars=50, justify=2); k.add(l)
+    if b: q = Gtk.Button(label=b, halign=3); q.connect('clicked', lambda _: f(q, l)); k.add(q)
+    ana.pack_start(k, True, True, 0); ana.show_all()
+def indir(q, l):
+    q.set_sensitive(False); l.set_text(tr_('İndiriliyor...'))
+    def g(r):
+        if r: q.set_sensitive(True); l.set_text(tr_('Parçalar indirilemedi. İnternet bağlantısını denetle.'))
+        else: os.execv(sys.executable, [sys.executable] + sys.argv)
+    threading.Thread(target=lambda: GLib.idle_add(g, ortak.yetki('parca', 'kamera')[0]), daemon=True).start()
+def kameralar():             # yalnızca görüntü verebilen aygıtlar (bazı kameralar ikinci bir bilgi aygıtı açar)
+    r = []
+    for d in sorted(glob.glob('/dev/video*')):
+        i = '/sys/class/video4linux/' + os.path.basename(d); ad = ortak._s(i + '/name')
+        if ortak._s(i + '/index') in ('0', ''): r.append((d, ad or d))
+    return r
+def klasor(v):
+    k = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS if v else GLib.UserDirectory.DIRECTORY_PICTURES) or os.path.expanduser('~'); os.makedirs(k, exist_ok=True); return k
+def ad(v): return os.path.join(klasor(v), 'Kamera_' + time.strftime('%Y-%m-%d_%H-%M-%S') + ('.webm' if v else '.jpg'))
+RENK = {'normal': 'saturation=1.0', 'sb': 'saturation=0.0 contrast=1.1', 'canli': 'saturation=1.7 contrast=1.08', 'sicak': 'hue=-0.05 saturation=1.25 brightness=0.02'}
+def kapat():
+    if D.get('b'): D['b'].set_state(Gst.State.NULL); D['b'] = None
+def ac(kayit=None, sesli=True):
+    kapat(); q = 'videotestsrc is-live=true ! video/x-raw,width=640,height=480,framerate=20/1' if TEST else f"v4l2src device={D['kam'].get_active_id()} ! decodebin"
+    s = f"{q} ! videoconvert ! videobalance {RENK[D['renk'].get_active_id()]} ! tee name=t ! queue max-size-buffers=2 leaky=downstream ! videoflip method={'horizontal-flip' if D['ayna'].get_active() else 'none'} ! videoconvert ! gtksink name=e sync=false"
+    if kayit:
+        s += ' t. ! queue ! videoconvert ! videorate ! video/x-raw,framerate=20/1 ! vp8enc deadline=1 cpu-used=8 threads=2 target-bitrate=2500000 keyframe-max-dist=60 ! queue ! webmmux name=m ! filesink name=f async=false buffer-mode=unbuffered'
+        if sesli and D['ses'].get_active(): s += ' pulsesrc provide-clock=false ! queue ! audioconvert ! audioresample ! vorbisenc ! queue ! m.'
+    try: b = Gst.parse_launch(s)
+    except GLib.Error as e: print(e.message, flush=True); D['dur'].set_text(tr_('Kamera açılamadı.')); return False
+    if kayit: b.get_by_name('f').set_property('location', kayit)
+    e = b.get_by_name('e'); x = e.get_property('widget'); [c.destroy() for c in D['yer'].get_children()]; D['yer'].pack_start(x, True, True, 0); x.show(); D.update(b=b, e=e); o = b.get_bus(); o.add_signal_watch(); o.connect('message', olay, b); b.set_state(Gst.State.PLAYING); return True
+def olay(_, m, b):
+    if m.type == Gst.MessageType.ERROR and D.get('b') is b:
+        print(m.parse_error(), flush=True); kapat(); D.update(kayit=None); arayuz(); D['dur'].set_text(tr_('Kamera açılamadı. Başka bir program kullanıyor olabilir.'))
+    if m.type == Gst.MessageType.EOS and D.get('b') is b: y = D['kayit']; D['kayit'] = None; bitti(y); ac(); arayuz()
+def bitti(y): D['son'] = y; D['dur'].set_text(tr_('Kaydedildi: {}').format(y.replace(os.path.expanduser('~'), '~'))); D['gor'].show()
+def cek():
+    s = D['e'].get_property('last-sample') if D.get('b') else None
+    if not s: return
+    y = ad(False); b = s.get_buffer(); k = s.get_caps().get_structure(0); g, h = k.get_value('width'), k.get_value('height'); ok, i = b.map(Gst.MapFlags.READ); v = bytes(i.data); b.unmap(i); a = len(v)//h
+    import cairo; f = cairo.ImageSurface.create_for_data(bytearray(v), cairo.FORMAT_RGB24, g, h, a)       # gtksink BGRx verir
+    from gi.repository import Gdk
+    p = Gdk.pixbuf_get_from_surface(f, 0, 0, g, h); (p.flip(True) if D['ayna'].get_active() else p).savev(y, 'jpeg', ['quality'], ['93']); bitti(y); D['cakma'] = 1; D['yer'].set_opacity(.15); GLib.timeout_add(110, lambda: D['yer'].set_opacity(1)); ortak.calistir(['paplay', '/usr/share/sounds/freedesktop/stereo/camera-shutter.oga'])
+def foto():
+    if D.get('say') or D.get('kayit'): return
+    if not D['sayac'].get_active(): cek(); return
+    D['say'] = 3; D['dur'].set_markup('<span size="xx-large" weight="bold">3</span>')
+    def az():
+        D['say'] -= 1
+        if D['say'] > 0: D['dur'].set_markup(f'<span size="xx-large" weight="bold">{D["say"]}</span>'); return True
+        D['dur'].set_text(''); cek(); return False
+    GLib.timeout_add(1000, az)
+def video():
+    if D.get('say'): return
+    if D.get('kayit'): D['bv'].set_sensitive(False); D['b'].send_event(Gst.Event.new_eos()); GLib.timeout_add(4000, zorla, D['kayit']); return
+    y = ad(True); D['kayit'] = y; D['t0'] = time.time()
+    if ac(y): GLib.timeout_add(500, sure); GLib.timeout_add(3000, sessiz, y)
+    else: D['kayit'] = None
+    arayuz()
+def sessiz(y):                # mikrofondan hiç ses gelmiyorsa kayıt sessiz sürer
+    if D.get('kayit') == y and D['ses'].get_active() and (not os.path.exists(y) or os.path.getsize(y) < 2000): ac(y, False); D['t0'] = time.time()
+    return False
+def zorla(y):                 # kayıt kapanmazsa bekletme
+    if D.get('kayit') == y:
+        D['kayit'] = None; kapat(); bitti(y) if os.path.exists(y) and os.path.getsize(y) else D['dur'].set_text(tr_('Kamera açılamadı.')); ac(); arayuz()
+    return False
+def sure():
+    if not D.get('kayit'): return False
+    s = int(time.time()-D['t0']); D['dur'].set_markup(f'<span foreground="#e5304c">●</span>  {s//60:02d}:{s%60:02d}'); return True
+def arayuz(): k = bool(D.get('kayit')); D['bv'].set_sensitive(True); D['bv'].set_label(tr_('Durdur') if k else tr_('Video çek')); [D[x].set_sensitive(not k) for x in ('bf', 'kam', 'renk', 'ayna', 'ses', 'sayac')]
+def kur():
+    k = kameralar()
+    if TEST: k = [('test', 'Test')]
+    if not k: mesaj(tr_('Kamera bulunamadı. Laptoplarda kamera bazen bir tuşla kapatılır.'), tr_('Yeniden dene'), lambda *_: kur()); return
+    [c.destroy() for c in ana.get_children()]; D['yer'] = Gtk.Box(); D['yer'].set_size_request(480, 360); ana.pack_start(D['yer'], True, True, 0); D['dur'] = Gtk.Label(margin=6, ellipsize=2); ana.pack_start(D['dur'], False, False, 0)
+    a = Gtk.Box(spacing=10, halign=3, margin=6); D['bf'] = Gtk.Button(label=tr_('Fotoğraf çek')); D['bf'].connect('clicked', lambda _: foto()); D['bv'] = Gtk.Button(); D['bv'].connect('clicked', lambda _: video()); D['gor'] = Gtk.Button(label=tr_('Göster'), no_show_all=True); D['gor'].connect('clicked', lambda _: ortak.calistir(['xdg-open', D['son']])); [a.add(D[x]) for x in ('bf', 'bv', 'gor')]; [D[x].set_size_request(130, 38) for x in ('bf', 'bv')]; ana.pack_start(a, False, False, 0)
+    c = Gtk.Box(spacing=12, halign=3, margin=8); D['kam'] = Gtk.ComboBoxText(); [D['kam'].append(d, n[:28]) for d, n in k]; D['kam'].set_active(0); D['renk'] = Gtk.ComboBoxText(); [D['renk'].append(i, m) for i, m in (('normal', tr_('Normal')), ('sb', tr_('Siyah beyaz')), ('canli', tr_('Canlı')), ('sicak', tr_('Sıcak')))]; D['renk'].set_active(0)
+    for n, m, v in (('ayna', tr_('Ayna'), True), ('sayac', tr_('3 saniye bekle'), False), ('ses', tr_('Videoda ses'), True)): D[n] = Gtk.CheckButton(label=m, active=v)
+    [c.add(D[x]) for x in ('kam', 'renk', 'ayna', 'sayac', 'ses')]; ana.pack_start(c, False, False, 0); [D[x].connect('changed', lambda _: ac()) for x in ('kam', 'renk')]; D['ayna'].connect('toggled', lambda _: ac()); arayuz(); ana.show_all(); ac()
+def cikis(*_):
+    if D.get('kayit') and D.get('b'): D['b'].send_event(Gst.Event.new_eos()); D['b'].get_bus().timed_pop_filtered(3*Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
+    if gst: kapat()
+    Gtk.main_quit()
+w.connect('destroy', cikis)
+if gst: kur()
+else: mesaj(tr_('Kamera için küçük bir parça indirilmesi gerekiyor.'), tr_('İndir'), indir)
+w.show_all(); Gtk.main()

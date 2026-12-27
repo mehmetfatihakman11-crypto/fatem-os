@@ -1,0 +1,8 @@
+[Unit]
+Description=FATEM saat denetimi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/fatem/yetki saat-duzelt
+SuccessExitStatus=1
+Nice=15

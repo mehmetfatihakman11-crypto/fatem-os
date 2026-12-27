@@ -1,6 +1,7 @@
-Real PC support (experimental): graphics and Wi-Fi drivers
-Wi-Fi window: click the network icon in the taskbar
-Battery indicator and screen brightness
-Sleep and laptop lid support
-Volume and brightness keys work
-Setup clearly warns about disks that contain Windows or files
+GAMING MODE: full power, the Gaming theme and live gauges with Win + G
+5 themes: FATEM Classic, Gaming, Crystal, Night, Code (Control Panel > Personalize)
+FATEM Shield: virus scan, quarantine, scanning of downloads and USB drives
+Privacy: firewall, tracker blocking, hidden Wi-Fi identity, camera alert
+Developer Center: coding tools and one-click new projects
+FATEM Camera: photos and videos
+Fix: the clock corrects itself from the internet on computers with a dead battery
