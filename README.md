@@ -22,7 +22,7 @@ Hayır. ISO, 64 bit başka sanal makinelerde de açılabilir. *(No. The ISO can 
 | VirtualBox | Önerilen, otomatik kurulum dosyası var · *Recommended, setup file included* |
 | QEMU | Denendi, çalışıyor · *Tested, works* |
 | VMware, Hyper-V | Sürücüleri içinde, henüz denenmedi · *Drivers included, not tested yet* |
-| Gerçek bilgisayar / Real PC | Deneysel (1.3 ve sonrası). Laptopta test ediliyor: Dell Inspiron'da (2012) USB'den açılmaya başladı; masaüstü, Wi-Fi ve ses sonuçları bekleniyor · *Experimental (1.3+). Being tested on a laptop: starts booting from USB on a Dell Inspiron (2012); desktop, Wi-Fi and sound results pending* |
+| Gerçek bilgisayar / Real PC | ✅ Dell Inspiron laptopta (2012, Intel i5) diske kurulup test edildi, sorunsuz çalıştı. Diğer modellerde henüz denenmedi, bu yüzden destek hâlâ deneysel · *✅ Installed and tested on a Dell Inspiron laptop (2012, Intel i5), works without problems. Not yet tried on other models, so support is still experimental* |
 
 VirtualBox dışında: yeni bir 64 bit Linux (Ubuntu) makinesi oluştur, 4 GB RAM ve 30 GB disk ver, `FATEM-OS-1.3.iso` dosyasını CD olarak tak ve başlat. Hyper-V'de Güvenli Önyükleme'yi (Secure Boot) kapat. `.bat` dosyaları yalnızca VirtualBox içindir.
 *Elsewhere: create a 64-bit Linux (Ubuntu) VM with 4 GB RAM and a 30 GB disk, attach the ISO as a CD and start it. Turn off Secure Boot in Hyper-V. The .bat files are for VirtualBox only.*
