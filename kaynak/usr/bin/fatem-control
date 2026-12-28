@@ -18,8 +18,12 @@ def tablo(l):
 def sistem():
     k = kutu(); u = Gtk.Box(spacing=18); u.add(Gtk.Image.new_from_icon_name('fatem', Gtk.IconSize.DIALOG)); u.get_children()[0].set_pixel_size(96); v = Gtk.Box(orientation=1, valign=3); v.add(L('FATEM OS', True, 'xx-large')); v.add(L('Sürüm ' + ortak.SURUM)); u.add(v); k.add(u); k.add(Gtk.Separator())
     c = re.search(r'model name\s*: (.*)', open('/proc/cpuinfo').read()); m = int(re.search(r'MemTotal:\s+(\d+)', open('/proc/meminfo').read())[1]); d = shutil.disk_usage('/')
-    k.add(tablo([('Bilgisayar adı', socket.gethostname()), ('İşlemci', f'{c[1] if c else "?"} ({os.cpu_count()} çekirdek)'), ('Bellek (RAM)', f'{m/1048576:.2f} GB'), ('Disk (C:)', f'{d.free/1e9:.1f} GB boş, toplam {d.total/1e9:.1f} GB'), ('Sistem türü', '64 bit'), ('Çekirdek', 'Linux ' + os.uname().release), ('BIOS', 'FATEM BIOS 1.0'), ('Durum', 'Kurulu değil, ISO üzerinden çalışıyor' if ortak.canli() else 'Diske kurulu')]))
+    k.add(tablo([('Bilgisayar adı', socket.gethostname()), ('İşlemci', f'{c[1] if c else "?"} ({os.cpu_count()} çekirdek)'), ('Bellek (RAM)', f'{m/1048576:.2f} GB'), ('Disk (C:)', f'{d.free/1e9:.1f} GB boş, toplam {d.total/1e9:.1f} GB'), ('Sistem türü', '64 bit'), ('Çekirdek', 'Linux ' + os.uname().release), ('Durum', 'Kurulu değil, ISO üzerinden çalışıyor' if ortak.canli() else 'Diske kurulu')]))
     k.add(B('FATEM Update', lambda: calistir(['fatem-guncelle'])))
+    def fs():
+        m = Gtk.MessageDialog(transient_for=w, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE, text='FATEM SETTINGS açılsın mı?'); m.format_secondary_text('Bilgisayar yeniden başlayacak. Açık dosyalarını kaydet.'); m.add_buttons('Vazgeç', 0, 'Yeniden başlat', 1); r = m.run(); m.destroy()
+        if r == 1 and not ortak.yetki('ayar-iste')[0]: ortak.yetki('guc', 'reboot')
+    if not ortak.canli(): k.add(B('FATEM SETTINGS', fs)); k.add(L('Donanım testi, disk sağlığı, kurtarma ve açılış ayarları.'))
     if ortak.canli(): k.add(B("FATEM OS'u diske kur", lambda: calistir(['fatem-kur'])))
     k.add(L('FATEM OS, Linux çekirdeği ve Ubuntu paketleri üzerine kuruludur.')); return k
 def goruntu():
@@ -27,7 +31,7 @@ def goruntu():
     for m in re.finditer(r'^\s+(\d+x\d+)\s+(.*)$', o, re.M):
         if m[1] not in l: l.append(m[1]); c.append_text(m[1]); 
         if '*' in m[2]: c.set_active(l.index(m[1]))
-    k.add(c); k.add(B('Uygula', lambda: e and c.get_active_text() and subprocess.run(['xrandr', '--output', e[1], '--mode', c.get_active_text()]))); k.add(L('VirtualBox penceresini büyüttüğünde çözünürlük kendiliğinden uyar. Uymazsa VirtualBox menüsünden Görünüm > Konuk Ekranını Otomatik Boyutlandır seçeneğini aç. BIOS\'ta sabit bir çözünürlük seçtiysen otomatik uyum kapanır.')); return k
+    k.add(c); k.add(B('Uygula', lambda: e and c.get_active_text() and subprocess.run(['xrandr', '--output', e[1], '--mode', c.get_active_text()]))); k.add(L('VirtualBox penceresini büyüttüğünde çözünürlük kendiliğinden uyar. Uymazsa VirtualBox menüsünden Görünüm > Konuk Ekranını Otomatik Boyutlandır seçeneğini aç. FATEM SETTINGS\'te sabit bir çözünürlük seçtiysen otomatik uyum kapanır.')); return k
 def onizleme(n):         # temanın küçük resmi
     T = tema.T[n]; a = Gtk.DrawingArea(); a.set_size_request(150, 94)
     try: p = GdkPixbuf.Pixbuf.new_from_file_at_scale(T['duvar'] or '/usr/share/backgrounds/fatem/1-FATEM.jpg', 150, 94, False)

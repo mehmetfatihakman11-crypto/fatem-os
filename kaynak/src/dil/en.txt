@@ -118,7 +118,7 @@ Geri Yükleme|Restore
 Tarih ve Saat|Date and Time
 Tarih ve saat|Date and time
 FATEM OS, Linux çekirdeği ve Ubuntu paketleri üzerine kuruludur.|FATEM OS is built on the Linux kernel and Ubuntu packages.
-VirtualBox penceresini büyüttüğünde çözünürlük kendiliğinden uyar. Uymazsa VirtualBox menüsünden Görünüm > Konuk Ekranını Otomatik Boyutlandır seçeneğini aç. BIOS'ta sabit bir çözünürlük seçtiysen otomatik uyum kapanır.|The resolution follows the VirtualBox window. If it does not, turn on View > Auto-resize Guest Display in VirtualBox. A fixed resolution chosen in the BIOS turns this off.
+VirtualBox penceresini büyüttüğünde çözünürlük kendiliğinden uyar. Uymazsa VirtualBox menüsünden Görünüm > Konuk Ekranını Otomatik Boyutlandır seçeneğini aç. FATEM SETTINGS'te sabit bir çözünürlük seçtiysen otomatik uyum kapanır.|The resolution follows the VirtualBox window. If it does not, turn on View > Auto-resize Guest Display in VirtualBox. A fixed resolution chosen in the BIOS turns this off.
 Duvar kâğıdı|Wallpaper
 Kendi resmini kullanmak için Resimler klasörüne koy, burada görünür.|To use your own picture, put it in the Pictures folder and it appears here.
 Cam rengi|Glass color
@@ -719,3 +719,144 @@ Hat çıkışı|Line out
 Hat girişi|Line in
 Dahili|Built-in
 Kamera izni kapalı. FATEM Kalkan > Uygulama izinleri bölümünden aç.|Camera permission is off. Turn it on in FATEM Shield > App permissions.
+Disk bozuluyor olabilir|The disk may be failing
+Saat pili bitmiş olabilir|The clock battery may be dead
+Anakarttaki küçük pil saati tutamıyor. Bir büyüğüne veya tamirciye değiştirt.|The small battery on the mainboard can't keep the time. Have an adult or a technician replace it.
+{} için önemli dosyalarını hemen yedekle.|Back up your important files now: {}
+Bilgisayar yeniden başlayacak. Açık dosyalarını kaydet.|The computer will restart. Save your open files.
+FATEM SETTINGS açılsın mı?|Open FATEM SETTINGS?
+Donanım testi, disk sağlığı, kurtarma ve açılış ayarları.|Hardware tests, disk health, recovery and startup settings.
+Gaming Mode'da başla|Start in Gaming Mode
+Hızlı açılış|Fast startup
+Bu ekranın görünümü|Look of this screen
+Ana Sayfa|Home
+Donanım Testi|Hardware Test
+Disk Sağlığı|Disk Health
+Kurtarma|Recovery
+Bellek sınanıyor|Testing memory
+Yeni açılış parolası|New startup password
+FATEM hesabı için yeni parola|New password for the FATEM account
+Hangi güne dönülsün?|Which day do you want to go back to?
+Tema, duvar kâğıdı ve pencere ayarların ilk hâline dönsün mü? Dosyaların kalır.|Reset theme, wallpaper and window settings? Your files stay.
+Hangi bellek?|Which drive?
+Bütün ayarlar varsayılana dönsün mü?|Reset all settings to default?
+Klavye testi|Keyboard test
+Bütün tuşlara bas. Basılan tuş yanar, denenenler yeşil kalır. Çıkmak için üç kez Esc'e bas ya da tıkla.|Press every key. The pressed key lights up and tested keys stay green. Press Esc three times or click to exit.
+Mavi|Blue
+Altın|Gold
+Zümrüt|Emerald
+Klasik|Classic
+Sakin|Calm
+Kaydet ve çık|Save and exit
+Kaydetmeden çık|Exit without saving
+Varsayılan ayarlara dön|Restore defaults
+Bilgisayarı kapat|Shut down
+Fan|Fan
+Sıcaklık|Temperature
+↑ ↓ Seç    ← → Değiştir    Enter Aç    F9 Varsayılan    F10 Kaydet ve çık    Esc Çık|↑ ↓ Select    ← → Change    Enter Open    F9 Defaults    F10 Save and exit    Esc Exit
+Kaydedilmemiş değişiklik var|Unsaved changes
+Disk bulunamadı.|No disk found.
+Önce SOL, sonra SAĞ hoparlör çalıyor...|Playing LEFT, then RIGHT speaker...
+Kayıtlı geri yükleme noktası yok.|There are no restore points.
+Masaüstü ayarları sıfırlandı. Eskileri yedeklendi.|Desktop settings were reset. The old ones were backed up.
+USB bellek bulunamadı. Belleği tak, birkaç saniye bekle ve yeniden dene.|No USB drive found. Plug it in, wait a few seconds and try again.
+Yeniden başlatılsın mı?|Restart?
+Ekran testi|Screen test
+Renkler sırayla gelecek. Farklı renkte kalan nokta, leke ya da çizgi var mı bak.\nİlerlemek için tıkla veya Enter'a bas, çıkmak için Esc.|Colors will appear one by one. Look for dots, stains or lines of a different color.\nClick or press Enter to continue, Esc to exit.
+Sistem saati|System time
+Sistem tarihi|System date
+Donanım|Hardware
+Ses kartı|Sound card
+Kablolu ağ|Wired network
+Klavye düzeni|Keyboard layout
+Görünüm|Appearance
+Menüde bekleme|Menu wait time
+Karşılama|Welcome
+Karşılama ekranı|Welcome screen
+Karşılama rengi|Welcome color
+Açılış sesi|Startup sound
+Ses seçimi|Sound choice
+Sesi dinle|Play sound
+Bellek (RAM) testi|Memory (RAM) test
+Boş belleğe desen yazıp geri okur, birkaç dakika sürebilir|Writes patterns to free memory and reads them back, may take a few minutes
+Disk okuma testi|Disk read test
+Diskin her yerinden örnek okur, dosyalara dokunmaz|Reads samples from the whole disk, does not touch files
+Ölü nokta ve renk bozukluğu arar|Finds dead pixels and color problems
+Bastığın tuşlar ekranda yanar|Keys you press light up on screen
+Hoparlör testi|Speaker test
+Önce sol, sonra sağ hoparlör çalar|Plays the left, then the right speaker
+Anlık değerler|Live values
+İşlemci sıcaklığı|Processor temperature
+Saat pili|Clock battery
+Açılış parolası|Startup password
+Açılış parolası belirle|Set startup password
+Bilgisayar her açıldığında ve bu ekrana girerken sorulur|Asked at every startup and when opening this screen
+Anakarttaki saat pili bitmiş olabilir. Saat her açılışta geri kalıyorsa pili (genelde CR2032) bir büyüğüne veya tamirciye değiştirt.|The clock battery on the mainboard may be dead. If the clock is behind at every startup, have an adult or a technician replace it (usually CR2032).
+İşlem tamamlanamadı.|The operation could not be completed.
+Tamamlandı.|Done.
+Disk okunuyor|Reading disk
+Hangi disk?|Which disk?
+Yeni parola hazır. Kilit ekranında bunu kullan.|The new password is ready. Use it on the lock screen.
+Parola değiştirilemedi.|Could not change the password.
+Dosyalar kopyalanıyor, belleği çıkarma|Copying files, do not remove the drive
+Dosyaların bu belleğe kopyalansın mı? Bellekteki dosyalar silinmez.|Copy your files to this drive? Files already on it are not deleted.
+Değişiklikler kaydedilip çıkılsın mı?|Save changes and exit?
+Değişiklikler kaydedilmeden çıkılsın mı?|Exit without saving changes?
+Açılış türü|Startup type
+Bekleme, karşılama ekranı ve açılış sesi atlanır|Skips the wait, welcome screen and startup sound
+Algılayıcı yok|No sensor
+Bitmiş olabilir|May be dead
+Sorun görünmüyor|No problem found
+Değiştirilmiş bozuk alan|Replaced bad sectors
+Şüpheli alan|Suspicious sectors
+Okunamayan alan|Unreadable sectors
+Kayıtlı hata|Recorded errors
+Dosyaları USB belleğe kurtar|Rescue files to a USB drive
+Geri yükleme noktasına dön|Go back to a restore point
+Programlar ve sistem ayarları o güne döner, belgelerin kalır|Programs and system settings go back to that day, your documents stay
+Son güncellemeyi geri al|Undo the last update
+Belgeler, resimler, indirilenler ve masaüstü kopyalanır; hiçbir şey silinmez|Copies documents, pictures, downloads and the desktop; nothing is deleted
+Unutulan parolayı sıfırla|Reset a forgotten password
+FATEM hesabına yeni parola verir|Sets a new password for the FATEM account
+Masaüstü ayarlarını sıfırla|Reset desktop settings
+Tema, duvar kâğıdı ve pencere ayarları ilk hâline döner|Theme, wallpaper and window settings go back to default
+Açılış parolası yoksa bilgisayarının başına geçen biri bu ekrandan FATEM parolanı sıfırlayabilir.|Without a startup password, anyone at your computer can reset your FATEM password from this screen.
+Disk açılamadı.|Could not open the disk.
+Bu noktadan sonra kurduğun programlar kaldırılır. Belgelerin kalır. Devam edilsin mi?|Programs installed after this point will be removed. Your documents stay. Continue?
+Modern|Modern
+Duruyor|Stopped
+Okunuyor...|Reading...
+İyi|Good
+Dikkat: bozulma işaretleri var|Warning: signs of failure
+Kötü: hemen yedek al|Bad: back up now
+Sağlık bilgisi okunamadı|Health information not available
+Kalan ömür|Remaining life
+Çalışma süresi|Hours in use
+FATEM birkaç kez düzgün açılamadı. Buradan onarabilir ya da Çıkış bölümünden normal açmayı deneyebilirsin.|FATEM failed to start properly a few times. You can repair it here or try starting normally from Exit.
+FATEM şu an USB veya ISO üzerinden çalışıyor. Kurtarma, diske kurulu FATEM içindir.|FATEM is running from USB or ISO. Recovery is for FATEM installed on a disk.
+İşlemci çok sıcak ({} °C). Havalandırmayı ve tozu kontrol et.|The processor is very hot ({} °C). Check the vents and dust.
+Bu hızlı bir testtir; kullanımdaki bellek sınanamaz.|This is a quick test; memory in use cannot be tested.
+Parola en az {} karakter olmalı.|The password must be at least {} characters.
+Geri yükleniyor, bilgisayarı kapatma|Restoring, do not turn off the computer
+Model|Model
+USB disk|USB disk
+Disk|Disk
+{} saniye|{} seconds
+Son güncelleme geri alınsın mı?|Undo the last update?
+Açılış parolasını kaldır|Remove startup password
+{} diski bozulmaya başlamış olabilir. Önemli dosyalarını hemen yedekle.|The disk {} may be starting to fail. Back up your important files now.
+Test durduruldu.|Test stopped.
+Bellekte {} hata bulundu! RAM gevşemiş veya bozuk olabilir, tamirciye göster.|{} memory errors found! The RAM may be loose or faulty, show it to a technician.
+İki sesi de duyduysan hoparlörler sağlam.|If you heard both sounds, the speakers are fine.
+Ses kartı bulunamadı ya da çalamadı.|No sound card found or it could not play.
+Masaüstü açılınca Gaming Mode kendiliğinden devreye girer|Gaming Mode turns on by itself when the desktop opens
+{} saat|{} hours
+{} yer okunamadı! Disk bozuluyor olabilir, dosyalarını hemen yedekle.|{} places could not be read! The disk may be failing, back up your files now.
+Son güncelleme geri alınıyor|Undoing the last update
+{} MB bellek sınandı, hata bulunmadı.|{} MB of memory tested, no errors found.
+Okuma hatası yok.|No read errors.
+Hız: {} MB/sn|Speed: {} MB/s
+Bazı yerler yavaş okundu ({} ms). Disk yaşlanıyor olabilir.|Some places were slow to read ({} ms). The disk may be aging.
+USB bellekte yeterli yer yok|Not enough space on the USB drive
+Bazı dosyalar kopyalanamadı|Some files could not be copied
+Dosyalar USB belleğe kopyalandı|Files were copied to the USB drive

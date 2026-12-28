@@ -13,7 +13,7 @@ xfsettingsd &
 xfwm4 &
 [ "$SES" = 0 ] || pulseaudio --start --exit-idle-time=-1 &
 xcape -e 'Super_L=Alt_L|F1' 2>/dev/null &
-[ "$ACILIS_SESI" = 0 ] || [ "$SES" = 0 ] || (sleep 2; paplay /usr/share/fatem/acilis.wav) &
+[ "$ACILIS_SESI" = 0 ] || [ "$SES" = 0 ] || (sleep 2; paplay "${SES_DOSYA:-/usr/share/fatem/acilis.wav}") &
 if [ -e /dev/vboxguest ]; then        # VirtualBox ekleri: hepsi arka planda, masaüstünü bekletmez
   ( sleep 2; find "$HOME" -maxdepth 1 -name '.vboxclient-*.pid' -delete
     timeout 20 VBoxClient --clipboard; timeout 20 VBoxClient --draganddrop
@@ -23,5 +23,6 @@ if [ -e /var/lib/fatem/ilk ]; then fatem-ilk && touch /run/user/$(id -u)/fatem-i
 [ -e /run/user/$(id -u)/fatem-ilk-bitti ] || fatem-kilit --acilis
 A=--hosgeldin; [ "$HOSGELDIN" = 0 ] && A=
 [ -e /tmp/fatem-kur-iste ] && rm -f /tmp/fatem-kur-iste && (sleep 6; fatem-kur) &
-fatem-oyun --sifirla; (sleep 12; exec fatem-kalkan --izle) &
+fatem-oyun --sifirla; (sleep 9; pgrep -f bin/fatem-shell >/dev/null && sudo -n /usr/lib/fatem/yetki acilis-tamam; [ "$OYUN" = 1 ] && fatem-oyun --ac) &
+ (sleep 12; exec fatem-kalkan --izle) &
 while :; do fatem-shell $A; A=; sleep 1; done

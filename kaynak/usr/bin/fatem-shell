@@ -624,6 +624,19 @@ ortak_bak.eski = ''
 def denetle():
     if not ayar['oyun_modu'] and not ortak.canli() and cubuk.ip: calistir(['fatem-guncelle', '--sessiz'])
     return True
+def saglik_bak():         # disk ve saat pili uyarısı (en çok haftada bir)
+    def f():
+        import json
+        try: l = [d for d in json.loads(ortak.yetki('disk-saglik')[1].strip().splitlines()[-1]) if d['durum'] in ('dikkat', 'kotu')]
+        except (ValueError, IndexError, KeyError): l = []
+        GLib.idle_add(g, l)
+    def g(l):
+        u = dict(ayar.get('saglik_uyari') or {}); n = time.time()
+        if l and n-u.get('disk', 0) > 7*86400: u['disk'] = n; bildirim.yerel('Disk bozuluyor olabilir', '{} için önemli dosyalarını hemen yedekle.'.format(l[0]['model']), 'drive-harddisk', lambda: calistir(['fatem-control', 'sistem']))
+        if os.path.exists('/run/fatem/saat-pili') and n-u.get('pil', 0) > 7*86400: u['pil'] = n; bildirim.yerel('Saat pili bitmiş olabilir', 'Anakarttaki küçük pil saati tutamıyor. Bir büyüğüne veya tamirciye değiştirt.', 'preferences-system-time', None)
+        if u != (ayar.get('saglik_uyari') or {}): ayarla(saglik_uyari=u)
+        return False
+    threading.Thread(target=f, daemon=True).start(); return False
 def saat_geri(): return os.path.exists('/run/fatem/saat-geri')
 def ag_izle(o={'ag': False, 'soruldu': '--yeniden' in sys.argv, 'n': 0}):
     'İnternet gelince saat düzelir, 20 saniye sonra güncelleme denetlenir. Saat gerideyse ve internet yoksa sorulur.'
@@ -648,18 +661,20 @@ def ilk_mesaj():
     if os.path.exists(n): os.remove(n); bildirim.yerel(f'FATEM OS {ortak.SURUM} kuruldu', 'Yenilikleri görmek için buraya tıkla.', 'fatem-guncelle', lambda: calistir(['fatem-guncelle']))
     if not ortak.canli() and not ayar['parola_degisti'] and not ayar.get('parola_uyari'): ayarla(parola_uyari=True); bildirim.yerel('Parolan hâlâ "fatem"', 'Güvenliğin için değiştirmeni öneririz. Değiştirmek için buraya tıkla.', 'user-identity', lambda: calistir(['fatem-control', 'kullanici']))
     GLib.timeout_add_seconds(360, denetle); GLib.timeout_add_seconds(4, ag_izle)
+    if not ortak.canli(): GLib.timeout_add_seconds(75, saglik_bak)
     return False
 
 # =================================================== HOŞ GELDİNİZ
 class Hos(Gtk.Window):
+    RENK = {'mavi': ((.16, .5, .8), (.02, .13, .33)), 'neon': ((.34, .10, .55), (.03, .03, .10)), 'altin': ((.62, .42, .10), (.14, .07, .02)), 'zumrut': ((.08, .48, .34), (.01, .12, .10))}
     def __init__(s):
-        super().__init__(type=Gtk.WindowType.POPUP); saydam(s); W, H = ekran(); s.resize(W, H); s.move(0, 0); s.set_keep_above(True); s.t0 = time.time(); s.l = GdkPixbuf.Pixbuf.new_from_file('/usr/share/icons/hicolor/128x128/apps/fatem.png'); s.connect('draw', s.ciz); s.show_all(); GLib.timeout_add(33, s.at)
+        super().__init__(type=Gtk.WindowType.POPUP); saydam(s); W, H = ekran(); s.resize(W, H); s.move(0, 0); s.set_keep_above(True); s.t0 = time.time(); lo = next((x[5:] for x in (open('/run/fatem/oturum').read().splitlines() if os.path.exists('/run/fatem/oturum') else []) if x.startswith('LOGO=')), 'mavi'); lo = lo if lo in s.RENK else 'mavi'; s.r = s.RENK[lo]; s.l = GdkPixbuf.Pixbuf.new_from_file('/usr/share/icons/hicolor/128x128/apps/fatem.png' if lo == 'mavi' else f'/usr/share/fatem/logo-{lo}.png'); s.connect('draw', s.ciz); s.show_all(); GLib.timeout_add(33, s.at)
     def at(s):
         t = time.time()-s.t0
         if t > 4: s.destroy(); return False
         s.queue_draw(); return True
     def ciz(s, w, c):
-        W, H = ekran(); t = time.time()-s.t0; a = 1 if t < 3.2 else max(0, 1-(t-3.2)/.75); c.set_operator(cairo.OPERATOR_SOURCE); g = cairo.RadialGradient(W/2, H*.5, 0, W/2, H*.5, W*.7); g.add_color_stop_rgba(0, .16, .5, .8, a); g.add_color_stop_rgba(1, .02, .13, .33, a); c.set_source(g); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
+        W, H = ekran(); t = time.time()-s.t0; a = 1 if t < 3.2 else max(0, 1-(t-3.2)/.75); c.set_operator(cairo.OPERATOR_SOURCE); g = cairo.RadialGradient(W/2, H*.5, 0, W/2, H*.5, W*.7); g.add_color_stop_rgba(0, *s.r[0], a); g.add_color_stop_rgba(1, *s.r[1], a); c.set_source(g); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
         Gdk.cairo_set_source_pixbuf(c, s.l, W/2-64, H/2-150); c.paint_with_alpha(a)
         for m, f, y, q in (('FATEM OS', 'Open Sans 30', 0, 1), ('Hoş geldiniz', 'Open Sans 18', 56, .85)):
             l = w.create_pango_layout(m); l.set_font_description(Pango.FontDescription(f)); x = l.get_pixel_size()[0]; c.move_to((W-x)/2, H/2+y); c.set_source_rgba(1, 1, 1, q*a); PangoCairo.show_layout(c, l)

@@ -1,4 +1,6 @@
-Sound: choose the input and output device (click the speaker icon) and test your microphone
-App permissions: turn camera, microphone and location on or off for each app
-Warns at startup if the clock is behind, and corrects it once you are online
-Checks for updates 20 seconds after connecting to the internet, then every 6 minutes
+FATEM BIOS is now FATEM SETTINGS: a brand new screen with mouse support and live gauges
+Hardware tests: RAM, disk, screen, keyboard and speakers
+Disk health and clock battery warnings
+Recovery: restore points, rescuing files to USB, resetting a forgotten password
+Start in Gaming Mode, fast startup, welcome color and startup sound choice
+To open it: Control Panel > System > FATEM SETTINGS

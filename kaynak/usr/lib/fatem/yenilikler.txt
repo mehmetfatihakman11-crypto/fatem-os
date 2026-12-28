@@ -1,4 +1,6 @@
-Ses: giriş ve çıkış cihazını seç (hoparlör simgesine tıkla), mikrofonunu dene
-Uygulama izinleri: her uygulama için kamera, mikrofon ve konumu ayrı ayrı aç veya kapat
-Saat geride kaldıysa açılışta uyarır, internete bağlanınca saat düzelir
-Güncellemeler internete bağlandıktan 20 saniye sonra, ardından 6 dakikada bir denetlenir
+FATEM BIOS artık FATEM SETTINGS: fareyle kullanılan yepyeni ekran, canlı göstergeler
+Donanım testi: RAM, disk, ekran, klavye ve hoparlör
+Disk sağlığı ve saat pili uyarıları
+Kurtarma: geri yükleme noktası, dosyaları USB'ye kurtarma, unutulan parolayı sıfırlama
+Gaming Mode'da başlama, hızlı açılış, karşılama rengi ve açılış sesi seçimi
+Açmak için: Denetim Masası > Sistem > FATEM SETTINGS

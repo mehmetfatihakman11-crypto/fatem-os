@@ -104,14 +104,14 @@ s,c=surf(14,14); c.set_source(rad(7,7,0,7,7,6.5,(0,(1,1,1,1)),(.5,h('9fdcff')),(
 # GRUB: FATEM BIOS POST ekranı
 s,c=surf(1024,768); c.set_source_rgb(0,0,0); c.paint()
 c.set_source(rad(512,250,20,512,250,420,(0,h('0f4fa0',.75)),(1,h('0f4fa0',0)))); c.paint()
-orb(c,512,215,88); text(c,'FATEM BIOS',512,372,44); text(c,'Sürüm 1.0   •   FATEM OS Hoş geldiniz',512,408,19,h('9fd4ff'))
+orb(c,512,215,88); text(c,'FATEM OS',512,372,44); text(c,'Hoş geldiniz',512,408,19,h('9fd4ff'))
 c.set_source_rgba(1,1,1,.18); c.rectangle(0,716,1024,1); c.fill()
-text(c,'F2 / DEL : BIOS Ayarları        ↑ ↓ : Seç        Enter : Başlat',512,748,17,(1,1,1,.8),face='DejaVu Sans')
+text(c,'F2 / DEL : FATEM SETTINGS        ↑ ↓ : Seç        Enter : Başlat',512,748,17,(1,1,1,.8),face='DejaVu Sans')
 s.write_to_png('/tmp/g.png'); Image.open('/tmp/g.png').convert('RGB').save(d('/usr/share/fatem/grub/arka.png'))
 for nm,(wd,hg) in {'sec_w':(6,32),'sec_c':(8,32),'sec_e':(6,32)}.items():
     s,c=surf(wd,hg); k={'sec_w':'1001','sec_c':'0000','sec_e':'0110'}[nm]; rr(c,0,0,wd,hg,5,k); c.set_source(lin(0,0,0,32,(0,h('4aa8f0',.95)),(.5,h('1a6fc8',.95)),(1,h('3a9cf0',.95)))); c.fill(); s.write_to_png(d(f'/usr/share/fatem/grub/{nm}.png'))
 # VirtualBox BIOS logosu (8 bit BMP)
-s,c=surf(640,480); c.set_source_rgb(0,0,0); c.paint(); orb(c,320,190,86,0,False); text(c,'FATEM BIOS',320,340,40); text(c,'FATEM OS Hoş geldiniz',320,380,20,h('9fd4ff'))
+s,c=surf(640,480); c.set_source_rgb(0,0,0); c.paint(); orb(c,320,190,86,0,False); text(c,'FATEM OS',320,340,40); text(c,'Hoş geldiniz',320,380,20,h('9fd4ff'))
 s.write_to_png('/tmp/b.png'); os.makedirs('/home/claude/fatem/cikti',exist_ok=True); Image.open('/tmp/b.png').convert('RGB').quantize(256).save('/home/claude/fatem/cikti/fatem-bios.bmp')
 # kullanıcı resmi
 s,c=surf(96,96); rr(c,2,2,92,92,8); c.set_source(lin(0,0,96,96,(0,h('fdfeff')),(1,h('9fb6cc')))); c.fill(); c.save(); rr(c,7,7,82,82,4); c.clip(); c.set_source(lin(0,0,0,96,(0,h('6cc6ff')),(1,h('0d4f9c')))); c.paint(); orb(c,48,48,30); c.restore(); s.write_to_png(d('/usr/share/fatem/kullanici.png'))

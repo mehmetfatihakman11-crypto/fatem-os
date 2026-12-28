@@ -40,8 +40,13 @@ X="$EV/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"; [
 chown root:root /etc/sudoers.d/fatem; chmod 440 /etc/sudoers.d/fatem; id -nG $K | grep -qw sudo || usermod -aG sudo $K
 [ -f /var/lib/fatem/dil ] || echo tr > /var/lib/fatem/dil
 if command -v glxinfo >/dev/null; then :; else s 88 "Oyun desteği ekleniyor"; (setsid -w apt-get update -qq && setsid -w apt-get install -y -qq --no-install-recommends mesa-utils) >/dev/null 2>&1 < /dev/null || true; fi
+if [ -f /boot/grub/grub.cfg ] && [ -d /boot/grub/fatem ]; then      # açılış menüsündeki ad ve resim; bozuk çıkarsa eskisi kalır
+  sed 's|"BIOS Ayarları[^"]*"|"FATEM SETTINGS  (F2 / DEL)"|; s|menuentry "BIOS"|menuentry "FATEM SETTINGS"|' /boot/grub/grub.cfg > "$T/grub.cfg"
+  if [ "$(grep -c '^ *menuentry' "$T/grub.cfg")" = "$(grep -c '^ *menuentry' /boot/grub/grub.cfg)" ] && grub-script-check "$T/grub.cfg" 2>/dev/null; then cp "$T/grub.cfg" /boot/grub/grub.cfg.yeni && sync && mv /boot/grub/grub.cfg.yeni /boot/grub/grub.cfg; fi
+  cp /usr/share/fatem/grub/arka.png /boot/grub/fatem/arka.png || true
+fi
 s 90 "Güvenlik parçaları ekleniyor"; systemctl daemon-reload || true
-(setsid -w /usr/lib/fatem/yetki parca duvar saat izin kalkan kamera) >/dev/null 2>&1 < /dev/null || true
+(setsid -w /usr/lib/fatem/yetki parca duvar saat izin saglik kalkan kamera) >/dev/null 2>&1 < /dev/null || true
 timedatectl set-ntp true 2>/dev/null || true; systemctl enable fatem-acilis >/dev/null 2>&1 || true; systemctl enable --now fatem-saat.timer fatem-kalkan.timer >/dev/null 2>&1 || true
 if [ ! -f /var/lib/fatem/gizlilik.json ]; then [ -x /usr/sbin/nft ] && /usr/lib/fatem/yetki duvar ac >/dev/null 2>&1 < /dev/null || true; [ -x /usr/sbin/NetworkManager ] && /usr/lib/fatem/yetki wifi-kimlik ac >/dev/null 2>&1 < /dev/null || true; fi
 rm -rf "${T:?}"; sync; s 100 "FATEM OS $S kuruldu. Bilgisayarı yeniden başlat."

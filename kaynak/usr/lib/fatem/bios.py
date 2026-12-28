@@ -1,8 +1,10 @@
 #!/usr/bin/python3
-# FATEM BIOS Ayar Programı. Her açılışta masaüstünden önce çalışır.
+# FATEM SETTINGS açılış denetimi ve klasik (metin) ekranı. Her açılışta masaüstünden önce çalışır; yeni ekran ayarlar.py içindedir.
 import curses, json, os, re, subprocess, sys, time, hashlib, hmac, datetime, shutil, locale, glob
 D = '/var/lib/fatem/bios.json'
-V = dict(ses=True, ag=True, numlock=True, klavye='Dile göre', cozunurluk='Otomatik', acilis_sesi=True, hosgeldin=True, bekleme=5, parola='')
+V = dict(ses=True, ag=True, numlock=True, klavye='Dile göre', cozunurluk='Otomatik', acilis_sesi=True, hosgeldin=True, bekleme=5, parola='', oyun=False, hizli=False, logo='mavi', ses_adi='klasik', arayuz='modern')
+SES = {'klasik': 'acilis', 'gaming': 'gaming-ac', 'retro': 'acilis-retro', 'sakin': 'acilis-sakin'}
+def ses_dosya(a): return f"/usr/share/fatem/{SES.get(a['ses_adi'], 'acilis')}.wav"
 KL = {'Dile göre': ('', ''), 'Türkçe Q': ('tr', ''), 'Türkçe F': ('tr', 'f'), 'English US': ('us', '')}
 CEV = lambda v: {'Otomatik': 'Automatic', 'Dile göre': 'By language'}.get(v, v) if dil.KOD != 'tr' else v
 def oku():
@@ -21,13 +23,15 @@ def karma(p, t=None):
 def dogru(p, k): return hmac.compare_digest(karma(p, k.split('$')[0]), k)
 def uygula(a):
     os.makedirs('/run/fatem', exist_ok=True); k = KL.get(a['klavye'], ('', ''))
-    open('/run/fatem/oturum', 'w').write(f"KLAVYE={k[0]}\nVARYANT={k[1]}\nNUMLOCK={int(a['numlock'])}\nCOZ={'' if a['cozunurluk'] == 'Otomatik' else a['cozunurluk']}\nACILIS_SESI={int(a['acilis_sesi'])}\nHOSGELDIN={int(a['hosgeldin'])}\nSES={int(a['ses'])}\n")
+    open('/run/fatem/oturum', 'w').write(f"KLAVYE={k[0]}\nVARYANT={k[1]}\nNUMLOCK={int(a['numlock'])}\nCOZ={'' if a['cozunurluk'] == 'Otomatik' else a['cozunurluk']}\nACILIS_SESI={int(a['acilis_sesi'] and not a['hizli'])}\nHOSGELDIN={int(a['hosgeldin'] and not a['hizli'])}\nSES={int(a['ses'])}\nLOGO={a['logo'] if a['logo'] in ('mavi', 'neon', 'altin', 'zumrut') else 'mavi'}\nSES_DOSYA={ses_dosya(a)}\nOYUN={int(bool(a['oyun']))}\n")
     for i in glob.glob('/sys/class/net/e*'): sh('ip', 'link', 'set', os.path.basename(i), 'up' if a['ag'] else 'down')
     if not a['ag']: sh('systemctl', 'stop', 'systemd-networkd.socket', 'systemd-networkd')
 def kaydet(a):
     os.makedirs('/var/lib/fatem', exist_ok=True); json.dump(a, open(D, 'w'), ensure_ascii=False); os.chmod(D, 0o600)
-    if os.path.exists('/boot/grub/grub.cfg') and 'boot=live' not in dosya('/proc/cmdline'): open('/boot/grub/fatem.cfg', 'w').write(f"set timeout={a['bekleme']}\n")
+    if os.path.exists('/boot/grub/grub.cfg') and 'boot=live' not in dosya('/proc/cmdline'): open('/boot/grub/fatem.cfg', 'w').write(f"set timeout={1 if a['hizli'] else a['bekleme']}\n")
     os.sync()
+def saat_yaz(fark):
+    t = datetime.datetime.now() + datetime.timedelta(seconds=fark); sh('timedatectl', 'set-ntp', 'false'); sh('date', '-s', t.strftime('%Y-%m-%d %H:%M:%S')); sh('hwclock', '-w'); sh('timedatectl', 'set-ntp', 'true')
 def cpu(): m = re.search(r'model name\s*: (.*)', dosya('/proc/cpuinfo')); return m[1] if m else 'Bilinmiyor'
 def bellek(): return int(re.search(r'MemTotal:\s+(\d+)', dosya('/proc/meminfo'))[1]) // 1024
 def diskler():
@@ -42,9 +46,9 @@ class Ayar:
     def ogeler(s):
         a = s.a; n = datetime.datetime.now() + datetime.timedelta(seconds=s.fark); E = [True, False]; ek = lambda v: '[Açık]' if v else '[Kapalı]'
         O = lambda ad, k, l, y=ek: dict(ad=ad, d=f'{y(a[k])}', k=k, l=l, y='← → veya Enter: değiştir')
-        if s.t == 0: return [dict(ad='BIOS Sürümü', d='FATEM BIOS 1.0'), dict(ad='İşlemci', d=cpu()[:48]), dict(ad='Çekirdek Sayısı', d=str(os.cpu_count())), dict(ad='Toplam Bellek', d=f'{bellek()} MB'), dict(ad='Açılış Türü', d='UEFI' if os.path.exists('/sys/firmware/efi') else 'BIOS')] + [dict(ad=x, d=y) for x, y in s.d] + [None, dict(ad='Sistem Saati', d=n.strftime('[%H:%M:%S]'), f=s.saat, y='Enter: saati değiştir'), dict(ad='Sistem Tarihi', d=n.strftime('[%d.%m.%Y]'), f=s.tarih, y='Enter: tarihi değiştir')]
+        if s.t == 0: return [dict(ad='İşlemci', d=cpu()[:48]), dict(ad='Çekirdek Sayısı', d=str(os.cpu_count())), dict(ad='Toplam Bellek', d=f'{bellek()} MB'), dict(ad='Açılış Türü', d='UEFI' if os.path.exists('/sys/firmware/efi') else 'Legacy')] + [dict(ad=x, d=y) for x, y in s.d] + [None, dict(ad='Sistem Saati', d=n.strftime('[%H:%M:%S]'), f=s.saat, y='Enter: saati değiştir'), dict(ad='Sistem Tarihi', d=n.strftime('[%d.%m.%Y]'), f=s.tarih, y='Enter: tarihi değiştir')]
         if s.t == 1: return [O('Ses Denetleyicisi', 'ses', E), O('Ağ Kartı', 'ag', E), None, O('Num Lock', 'numlock', E), O('Klavye Düzeni', 'klavye', list(KL), lambda v: '[' + CEV(v) + ']'), O('Ekran Çözünürlüğü', 'cozunurluk', ['Otomatik', '1024x768', '1280x720', '1366x768', '1600x900', '1920x1080'], lambda v: '[' + CEV(v) + ']')]
-        if s.t == 2: return [O('Bekleme Süresi', 'bekleme', [2, 5, 10, 20], lambda v: f'[{v} saniye]'), O('Hoş Geldiniz Ekranı', 'hosgeldin', E), O('Açılış Sesi', 'acilis_sesi', E), None, dict(ad='1. Açılış Aygıtı', d='Sabit Disk'), dict(ad='2. Açılış Aygıtı', d='DVD Sürücüsü')]
+        if s.t == 2: return [O('Bekleme Süresi', 'bekleme', [2, 5, 10, 20], lambda v: f'[{v} saniye]'), O('Hoş Geldiniz Ekranı', 'hosgeldin', E), O('Açılış Sesi', 'acilis_sesi', E), O("Gaming Mode'da başla", 'oyun', E), O('Hızlı açılış', 'hizli', E), O('Bu ekranın görünümü', 'arayuz', ['modern', 'klasik'], lambda v: '[' + v.capitalize() + ']'), None, dict(ad='1. Açılış Aygıtı', d='Sabit Disk'), dict(ad='2. Açılış Aygıtı', d='DVD Sürücüsü')]
         if s.t == 3: return [dict(ad='Açılış Parolası', d='Ayarlı' if a['parola'] else 'Yok'), None, dict(ad='Parola Belirle', d='', f=s.parola, y='Bilgisayar açılırken bu parola sorulur'), dict(ad='Parolayı Kaldır', d='', f=lambda: s.a.update(parola=''), y='Açılış parolasını siler')]
         return [dict(ad='Değişiklikleri Kaydet ve Çık', d='', f=lambda: s.bitir(True), y='F10 ile aynı'), dict(ad='Kaydetmeden Çık', d='', f=lambda: s.bitir(False), y='Esc ile aynı'), None, dict(ad='Varsayılan Ayarları Yükle', d='', f=s.varsay, y='F9 ile aynı'), None, dict(ad='Yeniden Başlat', d='', f=lambda: s.guc('reboot')), dict(ad='Bilgisayarı Kapat', d='', f=lambda: s.guc('poweroff'))]
     def varsay(s): p = s.a['parola']; s.a = dict(V); s.a['parola'] = p
@@ -53,7 +57,7 @@ class Ayar:
         if s.kutu('Kaydedilip çıkılsın mı?' if k else 'Kaydetmeden çıkılsın mı?', None):
             if k:
                 kaydet(s.a)
-                if s.fark: t = datetime.datetime.now() + datetime.timedelta(seconds=s.fark); sh('timedatectl', 'set-ntp', 'false'); sh('date', '-s', t.strftime('%Y-%m-%d %H:%M:%S')); sh('hwclock', '-w')
+                if s.fark: saat_yaz(s.fark)
             s.son = k
     def zaman(s, f, bas):
         t = s.kutu(bas, ''); n = datetime.datetime.now() + datetime.timedelta(seconds=s.fark)
@@ -91,7 +95,7 @@ class Ayar:
             try: sc.addstr(y+r, x+k, t[:max(0, (m or w-k))], p)
             except curses.error: pass
         for r in range(h): yaz(r, 0, ' '*w, c(1) if r > 1 else c(2))
-        yaz(0, 0, 'FATEM BIOS Ayar Programı'.center(w), c(2) | curses.A_BOLD); k = 2
+        yaz(0, 0, 'FATEM SETTINGS'.center(w), c(2) | curses.A_BOLD); k = 2
         for j, n in enumerate(s.SEK): yaz(1, k, f'  {n}  ', c(1) | curses.A_BOLD if j == s.t else c(2)); k += len(n)+5
         for r in range(2, h-2): yaz(r, 0, '│', c(1)); yaz(r, w-1, '│', c(1)); yaz(r, w-sag, '│', c(1))
         yaz(2, 0, '┌' + '─'*(w-sag-1) + '┬' + '─'*(sag-2) + '┐', c(1)); yaz(h-2, 0, '└' + '─'*(w-sag-1) + '┴' + '─'*(sag-2) + '┘', c(1)); l = s.ogeler(); r = 4
@@ -132,22 +136,42 @@ def parola_sor(sc, k):
     return False
 def konsol():
     import fcntl
-    for _ in range(40):         # grafik konsol hazır olana kadar bekle
-        if any('frame buffer' in dosya(p) and dosya(os.path.dirname(p) + '/bind') == '1' for p in glob.glob('/sys/class/vtconsole/*/name')): break
-        time.sleep(.1)
     try:
         with open('/dev/tty1', 'wb') as t: fcntl.ioctl(t, 0x4B3A, 0)      # KDSETMODE, KD_TEXT
     except OSError: pass
+    for _ in range(40):         # grafik konsol ilk yazıda devreye girer; hazır olana kadar bekle
+        if any('frame buffer' in dosya(p) and dosya(os.path.dirname(p) + '/bind') == '1' for p in glob.glob('/sys/class/vtconsole/*/name')): break
+        try:
+            with open('/dev/tty1', 'wb') as t: t.write(b'\r.\r')
+        except OSError: pass
+        time.sleep(.1)
     for _ in range(10):
         if subprocess.run(['setfont', '-C', '/dev/tty1', '/usr/share/consolefonts/Lat15-TerminusBold16.psf.gz'], capture_output=True).returncode == 0: break
         time.sleep(.3)
     sh('loadkeys', 'trq'); time.sleep(.2)
+def yeni_ekran():        # kendi X ortamında açılır; açılamaz ya da çökerse False döner ve klasik ekran gelir
+    for f in ('ayar-acildi', 'ayar-bitti'):
+        if os.path.exists('/run/fatem/' + f): os.remove('/run/fatem/' + f)
+    try: subprocess.run(['xinit', '/usr/bin/python3', '/usr/lib/fatem/ayarlar.py', '--', '/usr/bin/Xorg', ':5', 'vt8', '-nolisten', 'tcp', '-background', 'none'], env={**os.environ, 'HOME': '/root', 'LANG': 'C.UTF-8', 'XDG_RUNTIME_DIR': '/run/fatem', 'NO_AT_BRIDGE': '1'}, stdin=subprocess.DEVNULL)
+    except OSError: return False
+    return os.path.exists('/run/fatem/ayar-bitti')
+def sayac(n=None):       # masaüstü arka arkaya açılamazsa kurtarma bölümü kendiliğinden gelir
+    f = '/var/lib/fatem/acilis-sayac'
+    if n is None: return int(dosya(f)) if dosya(f).isdigit() else 0
+    try: open(f, 'w').write(str(n))
+    except OSError: pass
+    return n
 def main():
-    locale.setlocale(locale.LC_ALL, 'C.UTF-8'); os.environ.setdefault('ESCDELAY', '60'); os.environ['TERM'] = 'linux'; a = oku(); ist = 'fatem.bios' in dosya('/proc/cmdline').split() or '--ayar' in sys.argv
+    locale.setlocale(locale.LC_ALL, 'C.UTF-8'); os.environ.setdefault('ESCDELAY', '60'); os.environ['TERM'] = 'linux'; a = oku(); ko = dosya('/proc/cmdline').split(); ist = 'fatem.bios' in ko or 'fatem.ayar' in ko or '--ayar' in sys.argv; os.makedirs('/run/fatem', exist_ok=True); canli = 'boot=live' in ko
+    if os.path.exists('/var/lib/fatem/ayar-iste'): os.remove('/var/lib/fatem/ayar-iste'); ist = True
+    if not canli and not ist and sayac(sayac()+1) >= 4: open('/run/fatem/kurtarma', 'w').write('acilmadi'); ist = True
+    if ist: sayac(0)
     if ist or a['parola']:
         sh('plymouth', 'quit'); sh('chvt', '1'); sh('dmesg', '-n', '1'); konsol(); sys.stdout.write('\033%G\033[2J\033[H'); sys.stdout.flush()
         if a['parola'] and not curses.wrapper(parola_sor, a['parola']): subprocess.run(['systemctl', 'poweroff']); time.sleep(60)
-        if ist: curses.wrapper(lambda sc: Ayar(sc).don()); a = oku()
+        if ist:
+            if a['arayuz'] != 'modern' or not yeni_ekran(): sh('chvt', '1'); konsol(); curses.wrapper(lambda sc: Ayar(sc).don())
+            a = oku()
         sys.stdout.write('\033[2J\033[H'); sys.stdout.flush()
     uygula(a)
 if __name__ == '__main__': main()

@@ -230,7 +230,7 @@ def c_taskkill(s):
     print('BAŞARILI: İşlem sonlandırıldı.' if r.returncode == 0 else 'HATA: İşlem bulunamadı.')
 def c_systeminfo(s):
     cpu = re.search(r'model name\s*: (.*)', open('/proc/cpuinfo').read()); m = dict(re.findall(r'(\w+):\s+(\d+)', open('/proc/meminfo').read())); d = shutil.disk_usage('/')
-    for a, b in (('Bilgisayar Adı', socket.gethostname()), ('İşletim Sistemi', 'FATEM OS ' + ortak.SURUM), ('Çekirdek', 'Linux ' + os.uname().release), ('BIOS', 'FATEM BIOS 1.0'),
+    for a, b in (('Bilgisayar Adı', socket.gethostname()), ('İşletim Sistemi', 'FATEM OS ' + ortak.SURUM), ('Çekirdek', 'Linux ' + os.uname().release), 
                  ('Sistem Modeli', ortak.cikti('cat /sys/class/dmi/id/product_name')), ('İşlemci', f'{cpu[1] if cpu else "?"} ({os.cpu_count()} çekirdek)'),
                  ('Toplam Bellek', f'{int(m["MemTotal"]) >> 10} MB'), ('Kullanılabilir Bellek', f'{int(m["MemAvailable"]) >> 10} MB'), ('Disk (C:)', f'{d.free / 1e9:.1f} GB boş / {d.total / 1e9:.1f} GB'),
                  ('IP Adresi', (ortak.ip()[1] or 'yok').split('/')[0])): print(f'{a + ":":<26}{b}')

@@ -1,7 +1,7 @@
 [Unit]
 Description=FATEM açılış denetimi (saat ve uygulama izinleri)
 After=local-fs.target systemd-udev-settle.service
-Before=fatem-desktop.service
+Before=fatem-post.service fatem-desktop.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes

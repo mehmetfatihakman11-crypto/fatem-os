@@ -126,7 +126,7 @@ def a_acilis(a):
     try: rtc = int(open('/sys/class/rtc/rtc0/since_epoch').read())
     except (OSError, ValueError): rtc = 0
     s = max([os.path.getmtime(x) for x in (D + '/son-saat', '/usr/lib/fatem/surum') if os.path.exists(x)])
-    if rtc < s - 14*3600: open('/run/fatem/saat-geri', 'w').close()
+    if rtc < s - 14*3600: open('/run/fatem/saat-geri', 'w').close(); open('/run/fatem/saat-pili', 'w').close()
     if shutil.which('apparmor_parser'): [kos('apparmor_parser', '-r', f) for f in glob.glob('/etc/fatem/izin/*.prof')]
     kamera_kapisi(izin.acik(izin.durum(), 'hepsi', 'kamera'))
 def a_saat_duzelt(a):
@@ -148,7 +148,7 @@ def a_saat_duzelt(a):
     saat_iyi()
     kos('timedatectl', 'set-ntp', 'true')
 # ---- FATEM Kalkan ve gizlilik
-PARCA = {'izin': 'apparmor', 'saat': 'util-linux-extra', 'kalkan': 'clamav clamav-freshclam', 'duvar': 'nftables', 'kamera': 'gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-pulseaudio'}
+PARCA = {'saglik': 'smartmontools', 'izin': 'apparmor', 'saat': 'util-linux-extra', 'kalkan': 'clamav clamav-freshclam', 'duvar': 'nftables', 'kamera': 'gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-pulseaudio'}
 def a_parca(a):
     if not a or not all(x in PARCA for x in a): cik('Parça yok')
     y = yuklu(); p = [q for x in a for q in PARCA[x].split() if q not in y]
@@ -156,6 +156,7 @@ def a_parca(a):
         if 'apparmor' in p:         # hazır profiller yüklenmesin, yalnızca FATEM izinleri kullanılsın
             kos('systemctl', 'mask', 'apparmor', stderr=subprocess.DEVNULL); open('/etc/sysctl.d/10-apparmor.conf', 'w').write('kernel.apparmor_restrict_unprivileged_userns = 0\n')
         liste(); r = apt('install', '--no-install-recommends', *p)
+        if 'smartmontools' in p: kos('systemctl', 'disable', '--now', 'smartmontools', 'smartd', stderr=subprocess.DEVNULL)
         if 'clamav-freshclam' in p: kos('systemctl', 'disable', '--now', 'clamav-freshclam', stderr=subprocess.DEVNULL)
         if r: cik('Parçalar indirilemedi. İnternet bağlantısını denetle.')
 def a_kalkan_yenile(a):
@@ -235,6 +236,10 @@ def a_izin(a):
             if kos('apparmor_parser', '-r', f): os.remove(f); cik('İzin uygulanamadı')
         elif os.path.exists(f): kos('apparmor_parser', '-R', f); os.remove(f)
     json.dump(j, open(izin.DOSYA + '.y', 'w')); os.chmod(izin.DOSYA + '.y', 0o644); os.replace(izin.DOSYA + '.y', izin.DOSYA); ilke(j)
+def a_acilis_tamam(a): open(D + '/acilis-sayac', 'w').write('0')
+def a_ayar_iste(a): open(D + '/ayar-iste', 'w').close()
+def a_disk_saglik(a):
+    import donanim; print(json.dumps([dict(model=d['model'], durum=donanim.saglik(d['ad'])[0]) for d in donanim.diskler() if not d['usb']]))
 def a_saat_dilimi(a):
     if len(a) != 1 or a[0] not in cikti('timedatectl', 'list-timezones').split(): cik('Saat dilimi yok')
     sys.exit(kos('timedatectl', 'set-timezone', a[0]))

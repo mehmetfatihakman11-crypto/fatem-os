@@ -1,6 +1,6 @@
 [Unit]
-Description=FATEM BIOS
-After=systemd-udev-settle.service local-fs.target systemd-vconsole-setup.service plymouth-start.service
+Description=FATEM SETTINGS
+After=fatem-acilis.service systemd-udev-settle.service local-fs.target systemd-vconsole-setup.service plymouth-start.service
 Before=fatem-desktop.service
 [Service]
 Type=oneshot

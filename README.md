@@ -44,6 +44,7 @@ Intel, AMD ve eski NVIDIA ekran kartlarının ve yaygın Wi-Fi kartlarının sü
 - 🎨 5 tema: FATEM Klasik, Gaming, Kristal, Gece, Kod · *5 themes*
 - 🛡️ FATEM Kalkan: ClamAV ile virüs tarama, karantina, güvenlik duvarı, izleyici engeli, kamera uyarısı · *Virus scan (ClamAV), quarantine, firewall, tracker blocking, camera alert*
 - 🔐 Uygulama izinleri: her uygulama için kamera, mikrofon ve konum ayrı ayrı açılıp kapatılır · *Per-app camera, microphone and location permissions*
+- ⚙️ **FATEM SETTINGS** (açılış menüsünde F2): donanım testi, disk sağlığı, dosya kurtarma, parola sıfırlama, açılış ayarları. Anakartın kendi BIOS'unu değiştirmez · *Hardware tests, disk health, file rescue, password reset and startup options. Does not touch your motherboard's BIOS*
 - 🔊 Ses giriş ve çıkış cihazı seçimi · *Sound input and output device selection*
 - 💻 Yazılımcı Merkezi: VS Code, Git, Python, Node.js, C/C++, Docker ve dahası · *Developer Center*
 - 📷 FATEM Kamera · *Camera app*
