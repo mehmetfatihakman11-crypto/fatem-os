@@ -3,7 +3,7 @@
 import gi, sys, os, subprocess, threading, json, time, glob, re, fcntl, shutil
 sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib, Gio
-import ortak
+import ortak, izin, sescihaz
 from dil import tr_
 EV = os.path.expanduser('~'); KD = EV + '/.local/share/fatem/karantina'; ENB = 200 << 20
 def liste_var(): return bool(glob.glob('/var/lib/clamav/*.c[vl]d') or glob.glob('/var/lib/clamav/*.?db'))
@@ -44,7 +44,9 @@ def karantina():
         if os.path.exists(f[:-5] + '.kilitli'): r.append((f[:-5], j))
     return r
 def bildir(b, m, tik=None, simge='fatem-kalkan'):
-    v = Gio.bus_get_sync(Gio.BusType.SESSION); K = ('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications')
+    try: v = Gio.bus_get_sync(Gio.BusType.SESSION)
+    except GLib.Error as e: print(e.message, flush=True); return
+    K = ('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications')
     try: n = v.call_sync(*K, 'Notify', GLib.Variant('(susssasa{sv}i)', ('FATEM Kalkan', 0, simge, b, GLib.markup_escape_text(m), ['default', ''] if tik else [], {}, 12000)), None, 0, 4000, None)[0]
     except GLib.Error: return
     if tik: v.signal_subscribe(None, K[2], 'ActionInvoked', K[1], None, 0, lambda c, g, y, i, s, p: p[0] == n and tik())
@@ -91,7 +93,31 @@ def izle():
     def guvenli():
         try: return kamera()
         except OSError: return True
-    GLib.timeout_add_seconds(4, guvenli); izle.m = (m, vm); GLib.MainLoop().run()
+    haber = {}
+    def mikrofon():           # izni olmayan uygulamanın kaydı sessiz kaynağa çevrilir
+        j = izin.durum()
+        S = {a['index']: a['name'] for a in sescihaz.js('sources')}
+        if izin.acik(j, 'hepsi', 'mikrofon') and not any(v.get('mikrofon') is False for v in j['uyg'].values()) and not any(x.startswith('fatem_sessiz') for x in S.values()): return
+        for o in sescihaz.js('source-outputs'):
+            p = o.get('properties', {}); k = izin.surec(p.get('application.process.id', '0')); n = S.get(o.get('source'), str(o.get('source')))
+            yasak = not izin.acik(j, 'hepsi', 'mikrofon') or (k and not izin.acik(j, k, 'mikrofon'))
+            if not yasak and n.startswith('fatem_sessiz'):          # ses sunucusu eski cihazı hatırlar: izinli uygulamayı gerçek mikrofona geri al
+                v = sescihaz.pa('get-default-source').stdout.strip(); v = v if v and not v.startswith('fatem_sessiz') else next((x for x in S.values() if not x.endswith('.monitor')), None)
+                if v: sescihaz.pa('move-source-output', str(o['index']), v)
+                continue
+            if not yasak or n.startswith('fatem_sessiz') or p.get('media.name', '').startswith('Peak'): continue
+            if not any(x.startswith('fatem_sessiz') for x in S.values()): sescihaz.pa('load-module', 'module-null-sink', 'sink_name=fatem_sessiz', 'sink_properties=device.description=FATEM-sessiz'); S[-1] = 'fatem_sessiz.monitor'
+            sescihaz.pa('move-source-output', str(o['index']), 'fatem_sessiz.monitor'); ad = p.get('application.name') or k or '?'
+            if time.time()-haber.get(ad, 0) > 60: haber[ad] = time.time(); GLib.idle_add(bildir, tr_('Mikrofon engellendi'), tr_('{} mikrofonu kullanmak istedi.').format(ad), lambda: ortak.calistir(['fatem-kalkan', '--izinler']))
+    def dinle():
+        while True:
+            q = subprocess.Popen(['pactl', 'subscribe'], stdout=subprocess.PIPE, text=True, env=sescihaz.O, stderr=subprocess.DEVNULL)
+            for x in q.stdout:
+                if 'source-output' in x and 'remove' not in x:
+                    try: mikrofon()
+                    except (OSError, KeyError, TypeError) as e: print('mikrofon:', e, flush=True)
+            q.wait(); time.sleep(3)
+    threading.Thread(target=dinle, daemon=True).start(); GLib.timeout_add_seconds(4, guvenli); izle.m = (m, vm); GLib.MainLoop().run()
 if '--izle' in sys.argv: izle(); sys.exit()
 # ------------------------------------------------ pencere
 GLib.set_prgname('fatem-kalkan'); w = Gtk.Window(title='FATEM Kalkan', icon_name='fatem-kalkan'); w.set_default_size(780, 560); w.set_position(1); w.connect('destroy', Gtk.main_quit)
@@ -100,7 +126,7 @@ def L(m, b=False, s=None, **k):
 def D(m, f): b = Gtk.Button(label=m); b.connect('clicked', lambda _: f()); return b
 ana = Gtk.Box(); w.add(ana); yan = Gtk.StackSidebar(); yan.get_style_context().add_class('yan'); yan.set_size_request(170, -1); st = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE); yan.set_stack(st); ana.pack_start(yan, False, False, 0); ana.pack_start(st, True, True, 0)
 def sayfa(k, ad): b = Gtk.Box(orientation=1, spacing=12, border_width=22); q = Gtk.ScrolledWindow(hscrollbar_policy=2); q.add(b); st.add_titled(q, k, ad); return b
-kor = sayfa('koruma', tr_('Koruma')); kar = sayfa('karantina', tr_('Karantina')); giz = sayfa('gizlilik', tr_('Gizlilik')); surec = []; mesgul = [False]; durdu = [False]
+kor = sayfa('koruma', tr_('Koruma')); kar = sayfa('karantina', tr_('Karantina')); izs = sayfa('izinler', tr_('Uygulama izinleri')); giz = sayfa('gizlilik', tr_('Gizlilik')); surec = []; mesgul = [False]; durdu = [False]
 u = Gtk.Box(spacing=18); u.add(Gtk.Image(icon_name='fatem-kalkan', pixel_size=96)); uy = Gtk.Box(orientation=1, spacing=6, valign=3); bas = L('', True, 'x-large'); alt = L(''); uy.add(bas); uy.add(alt); u.pack_start(uy, True, True, 0); kor.add(u)
 dug = Gtk.Box(spacing=8); kor.add(dug); p = Gtk.ProgressBar(no_show_all=True, show_text=True); kor.add(p); ds = Gtk.Label(xalign=0, ellipsize=2, max_width_chars=70, no_show_all=True); kor.add(ds); son = Gtk.Box(orientation=1, spacing=8); kor.add(son)
 def koruma():
@@ -189,7 +215,34 @@ anahtar(tr_('İzleyici engeli'), tr_('Bilinen reklam ve izleme adreslerini büt�
 if ortak.kablosuz(): anahtar(tr_('Wi-Fi kimliğini gizle'), tr_('Her Wi-Fi ağına farklı bir kimlik gösterir, böylece ağlar arasında izlenemezsin.'), g.get('kimlik', False), Y('wifi-kimlik'))
 anahtar(tr_('İndirilenleri tara'), tr_('İndirilen dosyalar kendiliğinden taranır.'), ortak.oku().get('kalkan_indirme', True), lambda v: (ortak.yaz(kalkan_indirme=v), (0, ''))[1])
 giz.add(gd); giz.add(L(tr_('Bir program kamerayı açınca haber verilir.'))); giz.add(L(tr_('FATEM kendiliğinden yalnızca şunlara bağlanır: GitHub (yeni sürüm), Ubuntu (programlar ve saat), ClamAV (virüs listesi). Saat bozuksa Google ve Cloudflare\'den de saat sorulur.')))
-koruma(); doldur(); w.show_all()
+def izinler():
+    AD = {'kamera': tr_('Kamera'), 'mikrofon': tr_('Mikrofon'), 'konum': tr_('Konum')}; izs.add(L(tr_('Uygulama izinleri'), True, 'x-large')); izs.add(L(tr_('Hangi uygulamanın kameranı, mikrofonunu ve konumunu kullanabileceğini seç.'))); bil = L(''); T = Gtk.Grid(column_spacing=18, row_spacing=10); izs.add(T); izs.add(bil)
+    for i, t in enumerate(izin.TUR): T.attach(L(AD[t], True), i+1, 0, 1, 1)
+    j = izin.durum(); D_ = {}
+    def dugme(kim, t):
+        s = Gtk.Switch(halign=1, valign=3, active=izin.acik(j, kim, t)); s.k = False
+        def deg(s, _):
+            if s.k: return
+            v = s.get_active(); s.set_sensitive(False); bil.set_text(tr_('Uygulanıyor...'))
+            def son_(c, m):
+                s.set_sensitive(True)
+                if c: s.k = True; s.set_active(not v); s.k = False; bil.set_text(tr_(next((x[5:] for x in m.splitlines()[::-1] if x.startswith('HATA ')), 'Olmadı.')))
+                else: bil.set_text(tr_('Kaydedildi.') + ' ' + tr_('Uygulama açıksa kapatıp yeniden aç.'))
+                if kim == 'hepsi': [x.set_sensitive(s.get_active()) for (u, y), x in D_.items() if y == t and u != 'hepsi']
+            threading.Thread(target=lambda: GLib.idle_add(son_, *ortak.yetki('izin', kim, t, 'ac' if v else 'kapat')), daemon=True).start()
+        s.connect('notify::active', deg); D_[(kim, t)] = s; return s
+    T.attach(L(tr_('Bütün uygulamalar'), True), 0, 1, 1, 1); [T.attach(dugme('hepsi', t), i+1, 1, 1, 1) for i, t in enumerate(izin.TUR)]; T.attach(Gtk.Separator(), 0, 2, 4, 1)
+    U = []
+    for k, (ad, si, _) in izin.uygulamalar().items():
+        try: ad = Gio.DesktopAppInfo.new(k + '.desktop').get_display_name() or ad
+        except TypeError: pass
+        U.append((k, ad, si))
+    for n, (k, ad, si) in enumerate(sorted(U, key=lambda x: x[1].casefold())):
+        h = Gtk.Box(spacing=10, hexpand=True); g = Gtk.Image.new_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(si)) if si.startswith('/') else Gio.ThemedIcon.new(si or 'application-x-executable'), 1); g.set_pixel_size(28); h.add(g); h.add(Gtk.Label(label=ad, xalign=0, ellipsize=3, max_width_chars=28)); T.attach(h, 0, n+3, 1, 1)
+        for i, t in enumerate(izin.TUR): x = dugme(k, t); x.set_sensitive(izin.acik(j, 'hepsi', t)); T.attach(x, i+1, n+3, 1, 1)
+    izs.add(L(tr_('Konum kapalıyken uygulama konum hizmetini kullanamaz. Siteler yine de internet adresinden (IP) yaklaşık şehrini tahmin edebilir.')))
+izinler(); koruma(); doldur(); w.show_all()
+if '--izinler' in sys.argv: st.set_visible_child_name('izinler')
 if '--karantina' in sys.argv: st.set_visible_child_name('karantina')
 if '--tara' in sys.argv[:-1]: y = sys.argv[sys.argv.index('--tara')+1]; os.path.exists(y) and basla([os.path.abspath(y)])
 Gtk.main()

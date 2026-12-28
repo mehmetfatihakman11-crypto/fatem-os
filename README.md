@@ -43,6 +43,8 @@ Intel, AMD ve eski NVIDIA ekran kartlarının ve yaygın Wi-Fi kartlarının sü
 - 🎮 **GAMING MODE** (Win + G): işlemciyi tam güce alır, bildirimleri susturur, Gaming temasını ve canlı göstergeleri açar · *full power, quiet notifications, Gaming theme and live gauges*
 - 🎨 5 tema: FATEM Klasik, Gaming, Kristal, Gece, Kod · *5 themes*
 - 🛡️ FATEM Kalkan: ClamAV ile virüs tarama, karantina, güvenlik duvarı, izleyici engeli, kamera uyarısı · *Virus scan (ClamAV), quarantine, firewall, tracker blocking, camera alert*
+- 🔐 Uygulama izinleri: her uygulama için kamera, mikrofon ve konum ayrı ayrı açılıp kapatılır · *Per-app camera, microphone and location permissions*
+- 🔊 Ses giriş ve çıkış cihazı seçimi · *Sound input and output device selection*
 - 💻 Yazılımcı Merkezi: VS Code, Git, Python, Node.js, C/C++, Docker ve dahası · *Developer Center*
 - 📷 FATEM Kamera · *Camera app*
 - 100 dil, 60+ klavye düzeni · *100 languages*

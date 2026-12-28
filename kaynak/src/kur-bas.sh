@@ -41,8 +41,8 @@ chown root:root /etc/sudoers.d/fatem; chmod 440 /etc/sudoers.d/fatem; id -nG $K 
 [ -f /var/lib/fatem/dil ] || echo tr > /var/lib/fatem/dil
 if command -v glxinfo >/dev/null; then :; else s 88 "Oyun desteği ekleniyor"; (setsid -w apt-get update -qq && setsid -w apt-get install -y -qq --no-install-recommends mesa-utils) >/dev/null 2>&1 < /dev/null || true; fi
 s 90 "Güvenlik parçaları ekleniyor"; systemctl daemon-reload || true
-(setsid -w /usr/lib/fatem/yetki parca duvar saat kalkan kamera) >/dev/null 2>&1 < /dev/null || true
-timedatectl set-ntp true 2>/dev/null || true; systemctl enable --now fatem-saat.timer fatem-kalkan.timer >/dev/null 2>&1 || true
+(setsid -w /usr/lib/fatem/yetki parca duvar saat izin kalkan kamera) >/dev/null 2>&1 < /dev/null || true
+timedatectl set-ntp true 2>/dev/null || true; systemctl enable fatem-acilis >/dev/null 2>&1 || true; systemctl enable --now fatem-saat.timer fatem-kalkan.timer >/dev/null 2>&1 || true
 if [ ! -f /var/lib/fatem/gizlilik.json ]; then [ -x /usr/sbin/nft ] && /usr/lib/fatem/yetki duvar ac >/dev/null 2>&1 < /dev/null || true; [ -x /usr/sbin/NetworkManager ] && /usr/lib/fatem/yetki wifi-kimlik ac >/dev/null 2>&1 < /dev/null || true; fi
 rm -rf "${T:?}"; sync; s 100 "FATEM OS $S kuruldu. Bilgisayarı yeniden başlat."
 exit 0

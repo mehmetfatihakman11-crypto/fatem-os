@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 # FATEM OS - Denetim Masası
-import gi, sys, os, re, subprocess, glob, shutil, datetime, socket
+import gi, sys, os, re, subprocess, glob, shutil, datetime, socket, threading
 sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
-import ortak, katalog, tema, cairo, math
+import ortak, katalog, tema, cairo, math, sescihaz
 from ortak import cikti, calistir
 GLib.set_prgname('fatem-control')
 def L(t, b=False, s=None, **k):
@@ -62,10 +62,25 @@ def kisisel():
         b = Gtk.Button(); b.set_size_request(52, 36); b.set_tooltip_text(n); p = Gtk.CssProvider(); p.load_from_data(('button{background:linear-gradient(to bottom,rgba(255,255,255,.4),rgba(255,255,255,0) 50%%),rgb(%d,%d,%d);}' % tuple(int(x*380) if x*380 < 255 else 255 for x in c)).encode()); b.get_style_context().add_provider(p, 900); b.connect('clicked', lambda _, n=n: (ortak.yaz(renk=n), bildir('ayar'))); r.add(b)
     k.add(r); k.add(L('Bildirimler', True, 'large')); k.add(anahtar('Sağ altta bildirim göster', ortak.oku()['bildirim'], lambda v: (ortak.yaz(bildirim=v), bildir('ayar')))); k.add(L('Saat, takvim ve işlemci araçları için masaüstüne sağ tıkla > Araçlar.')); return k
 def ses():
-    k = kutu(); k.add(L('Ses düzeyi', True, 'large')); v = re.search(r'(\d+)%', cikti('pactl get-sink-volume @DEFAULT_SINK@')); o = Gtk.Scale.new_with_range(0, 0, 100, 1); o.set_value(int(v[1]) if v else 0); o.connect('value-changed', lambda o: calistir(f'pactl set-sink-volume @DEFAULT_SINK@ {int(o.get_value())}%')); k.add(o); k.add(B('Sesi dene', lambda: calistir(['paplay', '/usr/share/fatem/acilis.wav']))); return k
+    k = kutu()
+    def cihaz(gi_, baslik):
+        k.add(L(baslik, True, 'large')); c = Gtk.ComboBoxText(halign=1); l = sescihaz.cihazlar(gi_); [c.append_text(x[1]) for x in l]; k.add(c)
+        if not l: c.append_text('Cihaz bulunamadı'); c.set_sensitive(False)
+        c.set_active(next((i for i, x in enumerate(l) if x[2]), -1 if l else 0)); c.connect('changed', lambda c: threading.Thread(target=sescihaz.sec, args=(gi_, l[c.get_active()][0]), daemon=True).start())
+    cihaz(False, 'Çıkış cihazı')
+    k.add(L('Ses düzeyi', True)); v = re.search(r'(\d+)%', cikti('pactl get-sink-volume @DEFAULT_SINK@')); o = Gtk.Scale.new_with_range(0, 0, 100, 1); o.set_value(int(v[1]) if v else 0); o.connect('value-changed', lambda o: calistir(f'pactl set-sink-volume @DEFAULT_SINK@ {int(o.get_value())}%')); k.add(o); k.add(B('Sesi dene', lambda: calistir(['paplay', '/usr/share/fatem/acilis.wav'])))
+    k.add(Gtk.Separator()); cihaz(True, 'Giriş cihazı'); k.add(L('Mikrofon düzeyi', True)); v = re.search(r'(\d+)%', cikti('pactl get-source-volume @DEFAULT_SOURCE@')); m = Gtk.Scale.new_with_range(0, 0, 100, 1); m.set_value(int(v[1]) if v else 0); m.connect('value-changed', lambda o: calistir(f'pactl set-source-volume @DEFAULT_SOURCE@ {int(o.get_value())}%')); k.add(m); dl = L('')
+    def dene(b):
+        b.set_sensitive(False); dl.set_text('Konuş, 4 saniye kaydediliyor...')
+        def f():
+            y = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'mikrofon.wav'); subprocess.run(['timeout', '4', 'parecord', '--file-format=wav', y]); GLib.idle_add(dl.set_text, 'Kaydın çalınıyor...'); subprocess.run(['timeout', '8', 'paplay', y])
+            if os.path.exists(y): os.remove(y)
+            GLib.idle_add(lambda: (dl.set_text(''), b.set_sensitive(True)) and False)
+        threading.Thread(target=f, daemon=True).start()
+    d = Gtk.Button(label='Mikrofonu dene', halign=1); d.connect('clicked', dene); k.add(d); k.add(dl); return k
 def guvenlik():
     k = kutu(); k.add(L('Güvenlik ve Gizlilik', True, 'large')); g = ortak.gizlilik(); v = lambda x: 'Açık' if g.get(x) else 'Kapalı'
-    k.add(tablo([('Güvenlik duvarı', v('duvar')), ('İzleyici engeli', v('izleyici')), ('Wi-Fi kimliğini gizleme', v('kimlik'))])); k.add(B('FATEM Kalkan', lambda: calistir(['fatem-kalkan']))); return k
+    k.add(tablo([('Güvenlik duvarı', v('duvar')), ('İzleyici engeli', v('izleyici')), ('Wi-Fi kimliğini gizleme', v('kimlik'))])); k.add(B('Uygulama izinleri', lambda: calistir(['fatem-kalkan', '--izinler']))); k.add(B('FATEM Kalkan', lambda: calistir(['fatem-kalkan']))); return k
 def tarih():
     k = kutu(); k.add(L('Tarih ve saat', True, 'large')); g = Gtk.Entry(text=datetime.datetime.now().strftime('%d.%m.%Y %H:%M'), halign=1); z = Gtk.ComboBoxText(halign=1); l = [x for x in cikti('timedatectl list-timezones').splitlines()]; s = cikti('timedatectl show -p Timezone --value')
     for x in l: z.append_text(x)

@@ -1,0 +1,12 @@
+[Unit]
+Description=FATEM açılış denetimi (saat ve uygulama izinleri)
+After=local-fs.target systemd-udev-settle.service
+Before=fatem-desktop.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/fatem/yetki acilis
+SuccessExitStatus=1
+TimeoutStartSec=25
+[Install]
+WantedBy=multi-user.target

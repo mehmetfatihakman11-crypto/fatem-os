@@ -3,7 +3,7 @@
 import gi, sys, os, time, glob, threading
 sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib, GdkPixbuf
-import ortak
+import ortak, izin
 from dil import tr_
 GLib.set_prgname('fatem-kamera'); w = Gtk.Window(title='FATEM ' + tr_('Kamera'), icon_name='fatem-kamera'); w.set_default_size(760, 600); w.set_position(1); ana = Gtk.Box(orientation=1); w.add(ana); D = {}; TEST = os.environ.get('FATEM_KAMERA_TEST')
 try:
@@ -43,7 +43,7 @@ def ac(kayit=None, sesli=True):
     e = b.get_by_name('e'); x = e.get_property('widget'); [c.destroy() for c in D['yer'].get_children()]; D['yer'].pack_start(x, True, True, 0); x.show(); D.update(b=b, e=e); o = b.get_bus(); o.add_signal_watch(); o.connect('message', olay, b); b.set_state(Gst.State.PLAYING); return True
 def olay(_, m, b):
     if m.type == Gst.MessageType.ERROR and D.get('b') is b:
-        print(m.parse_error(), flush=True); kapat(); D.update(kayit=None); arayuz(); D['dur'].set_text(tr_('Kamera açılamadı. Başka bir program kullanıyor olabilir.'))
+        print(m.parse_error(), flush=True); kapat(); D.update(kayit=None); arayuz(); j = izin.durum(); D['dur'].set_text(tr_('Kamera izni kapalı. FATEM Kalkan > Uygulama izinleri bölümünden aç.') if not (izin.acik(j, 'hepsi', 'kamera') and izin.acik(j, 'fatem-kamera', 'kamera')) else tr_('Kamera açılamadı. Başka bir program kullanıyor olabilir.'))
     if m.type == Gst.MessageType.EOS and D.get('b') is b: y = D['kayit']; D['kayit'] = None; bitti(y); ac(); arayuz()
 def bitti(y): D['son'] = y; D['dur'].set_text(tr_('Kaydedildi: {}').format(y.replace(os.path.expanduser('~'), '~'))); D['gor'].show()
 def cek():

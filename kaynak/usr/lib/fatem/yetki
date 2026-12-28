@@ -2,7 +2,7 @@
 # FATEM OS yönetici yardımcısı. Parolasız yapılabilen işler yalnızca burada yazanlardır.
 import sys, os, re, subprocess, json, time, glob, shutil, tarfile, hashlib, pwd, tempfile
 sys.path.insert(0, '/usr/lib/fatem'); sys.dont_write_bytecode = True
-import katalog, diller
+import katalog, diller, izin
 D = '/var/lib/fatem'; N = D + '/nokta'
 PAKET = re.compile(r'^[a-z0-9][a-z0-9+.\-]*[a-z0-9+]$')
 ORT = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'HOME': '/root', 'TERM': os.environ.get('TERM', 'dumb')}
@@ -118,8 +118,19 @@ def a_guc_modu(a):       # oyun: işlemci tam güçte; normal: önceki ayarlar g
     if not os.path.exists(y): json.dump(e, open(y, 'w'))
     [yaz(p, 'performance') for p in e]; print(len(e))
 # ---- saat: pili bitmiş bilgisayarlarda saat geri kalır, o zaman hiçbir site ve depo açılmaz
+def saat_iyi():         # doğru saat bilinince iz bırak: sonraki açılışta donanım saati bundan gerideyse pil bitmiştir
+    open(D + '/son-saat', 'w').close()
+    if os.path.exists('/run/fatem/saat-geri'): os.remove('/run/fatem/saat-geri')
+def a_acilis(a):
+    os.makedirs('/run/fatem', exist_ok=True)
+    try: rtc = int(open('/sys/class/rtc/rtc0/since_epoch').read())
+    except (OSError, ValueError): rtc = 0
+    s = max([os.path.getmtime(x) for x in (D + '/son-saat', '/usr/lib/fatem/surum') if os.path.exists(x)])
+    if rtc < s - 14*3600: open('/run/fatem/saat-geri', 'w').close()
+    if shutil.which('apparmor_parser'): [kos('apparmor_parser', '-r', f) for f in glob.glob('/etc/fatem/izin/*.prof')]
+    kamera_kapisi(izin.acik(izin.durum(), 'hepsi', 'kamera'))
 def a_saat_duzelt(a):
-    if os.path.exists('/run/systemd/timesync/synchronized'): return
+    if os.path.exists('/run/systemd/timesync/synchronized'): saat_iyi(); return
     import email.utils
     t = []
     for h in ('archive.ubuntu.com', 'www.google.com', 'connectivitycheck.gstatic.com', 'www.cloudflare.com'):
@@ -134,13 +145,16 @@ def a_saat_duzelt(a):
     g = o + time.monotonic()
     if g < os.path.getmtime('/usr/lib/fatem/surum') - 3*86400: cik('Saat kaynağı güvenilir değil')
     if abs(g - time.time()) > 90: time.clock_settime(time.CLOCK_REALTIME, g); kos('hwclock', '-w', stderr=subprocess.DEVNULL); print('duzeldi')
+    saat_iyi()
     kos('timedatectl', 'set-ntp', 'true')
 # ---- FATEM Kalkan ve gizlilik
-PARCA = {'saat': 'util-linux-extra', 'kalkan': 'clamav clamav-freshclam', 'duvar': 'nftables', 'kamera': 'gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-pulseaudio'}
+PARCA = {'izin': 'apparmor', 'saat': 'util-linux-extra', 'kalkan': 'clamav clamav-freshclam', 'duvar': 'nftables', 'kamera': 'gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-pulseaudio'}
 def a_parca(a):
     if not a or not all(x in PARCA for x in a): cik('Parça yok')
     y = yuklu(); p = [q for x in a for q in PARCA[x].split() if q not in y]
     if p:
+        if 'apparmor' in p:         # hazır profiller yüklenmesin, yalnızca FATEM izinleri kullanılsın
+            kos('systemctl', 'mask', 'apparmor', stderr=subprocess.DEVNULL); open('/etc/sysctl.d/10-apparmor.conf', 'w').write('kernel.apparmor_restrict_unprivileged_userns = 0\n')
         liste(); r = apt('install', '--no-install-recommends', *p)
         if 'clamav-freshclam' in p: kos('systemctl', 'disable', '--now', 'clamav-freshclam', stderr=subprocess.DEVNULL)
         if r: cik('Parçalar indirilemedi. İnternet bağlantısını denetle.')
@@ -177,6 +191,50 @@ def a_wifi_kimlik(a):
     if v: open(p, 'w').write('# Her Wi-Fi ağına farklı donanım adresi gösterilir\n[connection]\nwifi.cloned-mac-address=stable\nipv6.ip6-privacy=2\n')
     elif os.path.exists(p): os.remove(p)
     kos('systemctl', 'reload', 'NetworkManager', stderr=subprocess.DEVNULL); giz(kimlik=v)
+# ---- uygulama izinleri
+KURAL = 'file, capability, network, unix, signal, ptrace, dbus, mount, umount, pivot_root, userns, mqueue, io_uring,'
+def kamera_kapisi(ac):
+    f = '/etc/udev/rules.d/72-fatem-kamera.rules'
+    if ac:
+        if os.path.exists(f): os.remove(f); kos('udevadm', 'control', '--reload'); [os.chmod(v, 0o660) for v in glob.glob('/dev/video*')]; kos('udevadm', 'trigger', '--action=add', '--subsystem-match=video4linux')
+        return
+    if not os.path.exists(f): open(f, 'w').write('# FATEM: kamera bütün uygulamalara kapalı\nSUBSYSTEM=="video4linux", TAG-="uaccess", OWNER="root", GROUP="root", MODE="0000"\n'); kos('udevadm', 'control', '--reload')
+    for v in glob.glob('/dev/video*'): kos('setfacl', '-b', v, stderr=subprocess.DEVNULL); os.chown(v, 0, 0); os.chmod(v, 0)
+def ilke(j):              # tarayıcılarda sitelerin sorması da engellenir
+    C = {'google-chrome': '/etc/opt/chrome/policies/managed', 'chromium': '/etc/chromium/policies/managed', 'chromium-browser': '/etc/chromium/policies/managed', 'microsoft-edge': '/etc/opt/edge/policies/managed', 'brave-browser': '/etc/brave/policies/managed', 'vivaldi-stable': '/etc/opt/vivaldi/policies/managed'}
+    A = {'kamera': ('VideoCaptureAllowed', False), 'mikrofon': ('AudioCaptureAllowed', False), 'konum': ('DefaultGeolocationSetting', 2)}
+    kapali = lambda k, t: not (izin.acik(j, 'hepsi', t) and izin.acik(j, k, t))
+    for k, d in C.items():
+        if k == 'chromium-browser' and 'chromium-browser' not in j['uyg'] : continue
+        v = dict(A[t] for t in izin.TUR if kapali(k, t)); f = d + '/fatem.json'
+        if v: os.makedirs(d, exist_ok=True); json.dump(v, open(f, 'w')); os.chmod(f, 0o644)
+        elif os.path.exists(f): os.remove(f)
+    f = '/etc/firefox/policies/policies.json'; iz = '/etc/firefox/policies/.fatem'; ad = {'kamera': 'Camera', 'mikrofon': 'Microphone', 'konum': 'Location'}; v = {ad[t]: {'BlockNewRequests': True, 'Locked': True} for t in izin.TUR if kapali('firefox', t)}
+    if os.path.exists(f) and not os.path.exists(iz): return            # başkasının ilke dosyasına dokunma
+    if v:
+        p = {'Permissions': v}
+        if 'Location' in v: p['Preferences'] = {'geo.enabled': {'Value': False, 'Status': 'locked'}}
+        os.makedirs(os.path.dirname(f), exist_ok=True); json.dump({'policies': p}, open(f, 'w')); os.chmod(f, 0o644); open(iz, 'w').close()
+    elif os.path.exists(f): os.remove(f); os.remove(iz)
+def a_izin(a):
+    if len(a) != 3 or a[1] not in izin.TUR or a[2] not in ('ac', 'kapat'): cik('Değer yanlış')
+    k, t, v = a[0], a[1], a[2] == 'ac'; U = izin.uygulamalar()
+    if k != 'hepsi' and k not in U: cik('Uygulama bulunamadı')
+    j = izin.durum(); (j['hepsi'] if k == 'hepsi' else j['uyg'].setdefault(k, {}))[t] = v
+    if k == 'hepsi':
+        if t == 'kamera': kamera_kapisi(v)
+        if t == 'konum': kos('systemctl', *(('unmask',) if v else ('mask', '--now')), 'geoclue.service', stderr=subprocess.DEVNULL)
+    else:
+        f = f'/etc/fatem/izin/{k}.prof'; ka = [x for x in izin.TUR if not izin.acik(j, k, x)]
+        if ka:
+            if not shutil.which('apparmor_parser'): a_parca(['izin'])
+            r = ['deny /dev/video* rwmklx,', 'deny /dev/v4l/** rwmklx,'] if 'kamera' in ka else []
+            if 'mikrofon' in ka: r += ['deny /dev/snd/pcm*c rwmklx,']
+            if 'konum' in ka: r += ['deny dbus bus=system peer=(name=org.freedesktop.GeoClue2),', 'deny dbus bus=system peer=(name=org.freedesktop.NetworkManager),']
+            os.makedirs('/etc/fatem/izin', exist_ok=True); open(f, 'w').write(f'abi <abi/4.0>,\nprofile fatem-izin-{k} "{U[k][2]}" flags=(attach_disconnected) {{\n  {KURAL}\n  ' + '\n  '.join(r) + '\n}\n')
+            if kos('apparmor_parser', '-r', f): os.remove(f); cik('İzin uygulanamadı')
+        elif os.path.exists(f): kos('apparmor_parser', '-R', f); os.remove(f)
+    json.dump(j, open(izin.DOSYA + '.y', 'w')); os.chmod(izin.DOSYA + '.y', 0o644); os.replace(izin.DOSYA + '.y', izin.DOSYA); ilke(j)
 def a_saat_dilimi(a):
     if len(a) != 1 or a[0] not in cikti('timedatectl', 'list-timezones').split(): cik('Saat dilimi yok')
     sys.exit(kos('timedatectl', 'set-timezone', a[0]))

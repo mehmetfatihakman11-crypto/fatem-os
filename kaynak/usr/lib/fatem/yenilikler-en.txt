@@ -1,7 +1,4 @@
-GAMING MODE: full power, the Gaming theme and live gauges with Win + G
-5 themes: FATEM Classic, Gaming, Crystal, Night, Code (Control Panel > Personalize)
-FATEM Shield: virus scan, quarantine, scanning of downloads and USB drives
-Privacy: firewall, tracker blocking, hidden Wi-Fi identity, camera alert
-Developer Center: coding tools and one-click new projects
-FATEM Camera: photos and videos
-Fix: the clock corrects itself from the internet on computers with a dead battery
+Sound: choose the input and output device (click the speaker icon) and test your microphone
+App permissions: turn camera, microphone and location on or off for each app
+Warns at startup if the clock is behind, and corrects it once you are online
+Checks for updates 20 seconds after connecting to the internet, then every 6 minutes

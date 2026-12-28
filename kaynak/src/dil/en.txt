@@ -688,3 +688,34 @@ Liste alınamadı|Could not get the list
 Virüs listesi indirilemedi|Could not download the virus list
 FATEM Kalkan kurulu değil|FATEM Shield is not installed
 Güvenlik parçaları ekleniyor|Adding security components
+Çıkış cihazı|Output device
+Giriş cihazı|Input device
+Cihaz bulunamadı|No device found
+Ses ayarları|Sound settings
+Saat geride|Clock is behind
+Bilgisayarının saati geride kalmış. Bu yüzden siteler açılmayabilir ve güncellemeler gelmez.\n\nSaati güncellemek için Wi-Fi'nizi açın.|Your computer's clock is behind. Websites may not open and updates will not arrive.\n\nTurn on your Wi-Fi to update the clock.
+Hayır|No
+Mikrofon düzeyi|Microphone level
+Mikrofonu dene|Test microphone
+Konuş, 4 saniye kaydediliyor...|Speak now, recording for 4 seconds...
+Kaydın çalınıyor...|Playing your recording...
+Uygulama izinleri|App permissions
+Mikrofon engellendi|Microphone blocked
+{} mikrofonu kullanmak istedi.|{} tried to use the microphone.
+Mikrofon|Microphone
+Konum|Location
+Hangi uygulamanın kameranı, mikrofonunu ve konumunu kullanabileceğini seç.|Choose which apps can use your camera, microphone and location.
+Uygulanıyor...|Applying...
+Uygulama açıksa kapatıp yeniden aç.|If the app is open, close and reopen it.
+Bütün uygulamalar|All apps
+Konum kapalıyken uygulama konum hizmetini kullanamaz. Siteler yine de internet adresinden (IP) yaklaşık şehrini tahmin edebilir.|When location is off, the app cannot use the location service. Websites can still guess your approximate city from your internet address (IP).
+Uygulama bulunamadı|App not found
+İzin uygulanamadı|Could not apply the permission
+Kulaklık|Headphones
+Kulaklık mikrofonu|Headset microphone
+Hoparlör|Speakers
+Dahili mikrofon|Built-in microphone
+Hat çıkışı|Line out
+Hat girişi|Line in
+Dahili|Built-in
+Kamera izni kapalı. FATEM Kalkan > Uygulama izinleri bölümünden aç.|Camera permission is off. Turn it on in FATEM Shield > App permissions.
