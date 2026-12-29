@@ -1,0 +1,245 @@
+#!/usr/bin/python3
+# FATEM: Windows programları.  fatem-exe [dosya] | --calistir dosya | --hazirla | --iso dosya
+import gi, sys, os, re, subprocess, threading, time, shutil, fcntl, glob
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib, Gio
+import ortak, katalog, winexe as W
+from dil import tr_
+GLib.set_prgname('fatem-exe'); A = sys.argv[1:]
+def wine_kur(ilerle=lambda y, m: None):
+    'Wine ve C: klasörü. Aynı anda tek kurulum; diğeri bekler.'
+    kf = open(os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'fatem-wine.lock'), 'w'); fcntl.flock(kf, fcntl.LOCK_EX)
+    if not W.hazir():
+        q = subprocess.Popen(ortak.YETKI + ['wine'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True); h = ''
+        for s in q.stdout:
+            if s.startswith('YUZDE'): _, y, m = s.strip().split(' ', 2); ilerle(int(y)*.8, tr_(m))
+            elif s.startswith('HATA'): h = s[5:].strip()
+        if q.wait() or not W.hazir(): return h or 'Windows desteği indirilemedi. İnternet bağlantısını denetle.'
+    if not W.kap_hazir():
+        ilerle(82, tr_('Windows klasörü hazırlanıyor'))
+        if not W.kap_kur(): return 'Windows klasörü hazırlanamadı.'
+    return ''
+if '--hazirla' in A: os.nice(10); sys.exit(1 if wine_kur() else 0)
+def oyunlu(f):             # oyun açılırken Oyun Modu gelir, kapanınca eski hâline döner
+    a = ortak.oku(); ac = a.get('oyun_otomatik', True) and not a['oyun_modu']
+    if ac: subprocess.run(['fatem-oyun', '--ac'])
+    try: return f()
+    finally:
+        if ac: subprocess.run(['fatem-oyun', '--kapat'])
+w = Gtk.Window(title=tr_('Windows programları'), icon_name='fatem-exe'); w.set_default_size(560, 330); w.set_position(1); mesgul = [False]; iptal = []
+w.connect('delete-event', lambda *a: mesgul[0]); w.connect('destroy', Gtk.main_quit); ana = Gtk.Box(orientation=1); w.add(ana)
+u = Gtk.Box(spacing=16, border_width=16); u.get_style_context().add_class('yan'); im = Gtk.Image(icon_name='fatem-exe', pixel_size=64); u.add(im); bas = Gtk.Label(xalign=0, wrap=True, max_width_chars=44); u.pack_start(bas, True, True, 0); ana.pack_start(u, False, False, 0)
+g = Gtk.Box(orientation=1, spacing=10, border_width=18); ana.pack_start(g, True, True, 0); E = GLib.markup_escape_text
+def sayfa(b, a='', met=(), dugme=()):
+    for c in g.get_children(): c.destroy()
+    bas.set_markup(f'<span size="x-large" weight="bold">{E(b)}</span>' + (f'\n{E(a)}' if a else ''))
+    for m in met: g.pack_start(Gtk.Label(label=m, xalign=0, wrap=True, max_width_chars=64), False, False, 0)
+    k = Gtk.Box(spacing=8, halign=2); g.pack_end(k, False, False, 0)
+    for i, (m, f) in enumerate(dugme):
+        d = Gtk.Button(label=m); d.connect('clicked', lambda _, f=f: f()); k.pack_start(d, False, False, 0)
+        if not i: d.get_style_context().add_class('suggested-action'); d.set_can_default(True); GLib.idle_add(lambda d=d: d.get_toplevel() is w and (d.grab_default(), d.grab_focus()) and False)
+    w.show_all(); return False
+class Is:                 # ilerleme sayfası ve arka plan işi
+    def __init__(s, baslik, f, alt=''):
+        sayfa(baslik, alt); s.p = Gtk.ProgressBar(show_text=False); s.d = Gtk.Label(xalign=0, wrap=True, max_width_chars=64, label=tr_('Hazırlanıyor...')); g.pack_start(s.p, False, False, 0); g.pack_start(s.d, False, False, 0); s.kutu = Gtk.Box(halign=2); g.pack_end(s.kutu, False, False, 0); s.y = None; mesgul[0] = True; s.son = False; w.show_all(); GLib.timeout_add(120, s.vur)
+        def is_():
+            try: r = f(s)
+            except Exception as e: r = lambda: sayfa(tr_('Olmadı'), '', [str(e)[:300]], [(tr_('Kapat'), Gtk.main_quit)])
+            def bit(): s.son = True; mesgul[0] = False; r and r(); return False
+            GLib.idle_add(bit)
+        threading.Thread(target=is_, daemon=True).start()
+    def vur(s):
+        if s.son: return False
+        s.p.pulse() if s.y is None else s.p.set_fraction(min(1, s.y/100)); return True
+    def de(s, m, y=None): s.y = y; GLib.idle_add(lambda: s.son or s.d.set_text(m)); 
+    def dugme(s, m, f):
+        def is_():
+            if s.son: return False
+            [c.destroy() for c in s.kutu.get_children()]
+            if m: d = Gtk.Button(label=m); d.connect('clicked', lambda _: (d.set_sensitive(False), f())); s.kutu.add(d); s.kutu.show_all()
+            return False
+        GLib.idle_add(is_)
+KAPAT = (tr_('Kapat'), Gtk.main_quit)
+def hata(m, b=None, *d): return lambda: sayfa(b or tr_('Olmadı'), '', [m] if isinstance(m, str) else m, [*d, KAPAT])
+def hazirla(s):
+    s.de(tr_('Windows desteği hazırlanıyor. İlk seferde birkaç dakika sürer.')); return wine_kur(lambda y, m: s.de(tr_('Windows desteği hazırlanıyor. İlk seferde birkaç dakika sürer.') + '\n' + m, y))
+# ---- kurulum
+def sor(p):
+    try: t = W.tani(p)
+    except OSError as e: sayfa(tr_('Dosya açılamadı'), os.path.basename(p), [str(e)], [KAPAT]); return
+    ad = os.path.basename(p)
+    if not t: sayfa(tr_('Bu dosya açılamıyor'), ad, [tr_('Dosya bozuk, eksik inmiş veya bir Windows programı değil. Yeniden indirmeyi dene.')], [KAPAT]); return
+    if t['bit'] == -1: sayfa(tr_('Bu program bu bilgisayara uygun değil'), ad, [tr_('ARM işlemcili bilgisayarlar için yapılmış. Programın x64 veya x86 sürümünü indir.')], [KAPAT]); return
+    x = W.olmaz_mi(ad, t['urun'])
+    if x: sayfa(tr_('{} FATEM\'de çalışmaz').format(x), ad, [tr_('Hile koruması yalnızca gerçek Windows\'ta çalışıyor. Bunu FATEM düzeltemez, boşuna uğraşma diye baştan söylüyoruz.')], [KAPAT]); return
+    if t['kurulum'] and W.surucu_mu(ad, t['urun']): sayfa(tr_('Sürücü kurmana gerek yok'), ad, [tr_('Windows sürücüleri FATEM\'de çalışmaz. FATEM, sürücülerin çoğunu kendisi tanır.')], [KAPAT, (tr_('Yine de dene'), lambda: sor2(p, t))]); return
+    k = t['kurulum'] and (W.es(ad) or W.es(t['urun']))
+    if k and k in katalog.K:
+        y = katalog.K[k]; n = y['ad']; im.set_from_icon_name('fatem-oyun' if y.get('oyun') else y.get('simge', 'package-x-generic'), 6); im.set_pixel_size(64)
+        if katalog.kurulu(y): sayfa(tr_('{} zaten kurulu').format(n), '', [tr_('FATEM\'e uygun sürümü kurulu. Bu dosyaya gerek yok.')], [(tr_('Aç'), lambda: (ortak.calistir(['fatem-ac', y['masa']]), Gtk.main_quit())), KAPAT]); return
+        sayfa(tr_('{} bulundu').format(n), tr_('FATEM OS bunu sizin yerinize kursun mu?'), [tr_('Bu programın FATEM\'e uygun sürümü var ve daha sorunsuz çalışır. İnternetten o kurulur.')], [(tr_('Evet, kur'), lambda: (ortak.calistir(['fatem-cmd', 'indir', k]), Gtk.main_quit())), (tr_('Bu dosyayı kullan'), lambda: sor2(p, t)), (tr_('Hayır'), Gtk.main_quit)]); return
+    sor2(p, t)
+def sor2(p, t):
+    ad = os.path.basename(p); im.set_from_icon_name('fatem-exe', 6); im.set_pixel_size(64); n = []
+    if ortak.canli(): n.append(tr_('FATEM OS diske kurulu değil. Kurduğun program bilgisayar kapanınca silinir.'))
+    if not t['kurulum']:
+        n.insert(0, tr_('Bu kurulum gerektirmeyen bir Windows programı. Yalnızca güvendiğin programları aç.'))
+        sayfa(t['ad'], tr_('Bu program açılsın mı?'), n, [(tr_('Aç'), lambda: Is(t['ad'], lambda s: hazir_ac(s, p, t, False))), (tr_('Aç ve masaüstüne ekle'), lambda: Is(t['ad'], lambda s: hazir_ac(s, p, t, True))), (tr_('Vazgeç'), Gtk.main_quit)]); return
+    if '--evet' in A: A.remove('--evet'); Is(tr_('{} kuruluyor').format(t['ad']), lambda s: kur(s, p, t, True), ad); return
+    n.insert(0, tr_('Önce virüs taraması yapılır, sonra program kurulur ve simgesi masaüstüne konur. Kurarak programın kullanım sözleşmesini kabul etmiş olursun. Yalnızca güvendiğin dosyaları kur.'))
+    sayfa(tr_('{} bulundu').format(t['ad']), tr_('FATEM OS bunu sizin yerinize kursun mu?'), n, [(tr_('Evet, kur'), lambda: Is(tr_('{} kuruluyor').format(t['ad']), lambda s: kur(s, p, t, True), ad)), (tr_('Kendim kurarım'), lambda: Is(tr_('{} kuruluyor').format(t['ad']), lambda s: kur(s, p, t, False), ad)), (tr_('Hayır'), Gtk.main_quit)])
+def virus(s, p):
+    s.de(tr_('Virüs taraması yapılıyor...')); r = W.tara(p)
+    if r in ('temiz', 'yok', 'hata'): return r, None
+    return r, hata([tr_('Bulunan: {}').format(r), tr_('Dosya açılmadı. Silmen iyi olur.')], tr_('Virüs bulundu!'), (tr_('Dosyayı sil'), lambda: (os.path.exists(p) and Gio.File.new_for_path(p).trash(None), Gtk.main_quit())))
+def kur(s, p, t, sessiz):
+    r, v = virus(s, p)
+    if v: return v
+    h = hazirla(s)
+    if h: return hata(tr_(h))
+    s.de(tr_('Kuruluyor...')); once = W.durum(); sessiz = sessiz and (t['tur'] in W.SESSIZ or t['tur'] == 'msi'); rc = None
+    def calis(sessiz):
+        q = subprocess.Popen(['wine', *W.kur_komutu(t, sessiz)], env=W.ortam(), cwd=os.path.dirname(p), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); dur = []; z = time.time()
+        while q.poll() is None:
+            time.sleep(.3)
+            if sessiz and time.time()-z > 90 and not dur: dur.append(0); s.dugme(tr_('Uzun sürdü, kurulum penceresini aç'), lambda: dur.append(1))
+            if 1 in dur or sessiz and time.time()-z > 2400: q.kill(); subprocess.run(['wineserver', '-k'], env=W.ortam()); time.sleep(1); return None
+        s.dugme(None, None); return q.returncode
+    if sessiz: rc = calis(True)
+    ol = lambda rc: rc is not None and (rc % 256 in (0, 3010 % 256, 1641 % 256) or t['tur'] == 'burn' and rc % 256 == 0)
+    def bak():
+        for _ in range(6):         # bazı kurulumlar arka planda sürer
+            y = W.yeniler(once, t['ad'])
+            if y: time.sleep(1); return W.yeniler(once, t['ad'])
+            time.sleep(1)
+        return []
+    y = bak() if sessiz and ol(rc) else []
+    if not y:
+        s.de(tr_('Bu programın kurulum penceresi açıldı. Adımları orada tamamla, gerisini FATEM yapar.')); calis(False); y = bak()
+    s.de(tr_('Simgeler konuyor...')); yk = [k for k in W.kaldiricilar() if k not in once['u']]; e = []
+    for i, (ad, yol, exe) in enumerate(y): e.append((ad, W.ekle(ad, yol, exe, yk[0] if yk else '', masaustu=i < 2)))
+    subprocess.run(['update-desktop-database', '-q', W.UYG], capture_output=True); not_ = [tr_('FATEM Kalkan hazır olmadığı için virüs taraması yapılamadı.')] if r == 'yok' else [tr_('Virüs taraması tamamlanamadı.')] if r == 'hata' else []
+    if not e: return hata([tr_('Kurulum bitti ama açılacak bir program bulunamadı. Kurulum iptal edilmiş olabilir.')] + not_, tr_('Program bulunamadı'), (tr_('Yeniden dene'), lambda: sor2(p, t)))
+    return lambda: bitti(e, not_)
+def bitti(e, not_):
+    l = W.liste(); x = next((q for q in l if q['kimlik'] == e[0][1]), None)
+    if x: im.set_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(x['simge'])) if x['simge'].startswith('/') else Gio.ThemedIcon.new(x['simge']), 6); im.set_pixel_size(64)
+    sayfa(tr_('{} hazır').format(e[0][0]), tr_('Simgesi masaüstünde ve Başlat menüsünde.'), ([tr_('Oyun Merkezi\'nde de görünür.')] if x and x['oyun'] else []) + not_, [(tr_('Oyna') if x and x['oyun'] else tr_('Aç'), lambda: (ortak.calistir(['fatem-ac', e[0][1] + '.desktop']), Gtk.main_quit())), KAPAT])
+# ---- çalıştırma
+def hazir_ac(s, p, t, simge):
+    r, v = virus(s, p)
+    if v: return v
+    h = hazirla(s)
+    if h: return hata(tr_(h))
+    if simge: W.ekle(t['ad'], p, p, oyun=t['oyun'])
+    return ac(s, p)
+def ac(s, yol):
+    exe = W.lnk(yol) if yol.lower().endswith('.lnk') else yol; ad = os.path.splitext(os.path.basename(yol))[0]; os.makedirs(W.KAY, exist_ok=True); gun = f'{W.KAY}/{W.slug(ad)}.log'
+    try: t = W.tani(exe) if exe and exe.lower().endswith('.exe') else None
+    except OSError: t = None
+    if t and t['net'] and not W.mono_var(): s.de(tr_('.NET desteği indiriliyor. Yalnızca ilk seferde gerekir.')); W.mono_kur()
+    yd, ek = W.lnk_ek(yol) if yol.lower().endswith('.lnk') else (None, [])
+    def dene():
+        GLib.idle_add(lambda: w.hide() and False); z = time.time()
+        with open(gun, 'wb') as f: rc = subprocess.run(['wine', exe, *ek] if exe and exe.lower().endswith('.exe') else ['wine', 'start', '/wait', '/unix', yol], env=W.ortam(), cwd=yd or os.path.dirname(exe or yol), stdin=subprocess.DEVNULL, stdout=f, stderr=f).returncode
+        l = open(gun, errors='replace').read(400000); return rc, time.time()-z, l
+    def is_():
+        denendi = set(); surum = iter(W.SURUM); son = None
+        while True:
+            rc, sn, l = dene()
+            if sn > 60 or not re.search(r'import_dll|nhandled (page fault|exception)|could not load|Bad EXE|failed to start|ShellExecuteEx failed', l):
+                return lambda: Gtk.main_quit()
+            GLib.idle_add(lambda: w.show_all() and False); e, b = W.eksik(l); e = [x for x in e if x not in denendi]
+            if e:
+                for x in e:
+                    denendi.add(x); s.de(tr_('Eksik parça kuruluyor: {}').format(x[1]))
+                    try: W.parca_kur(x[0])
+                    except (OSError, subprocess.TimeoutExpired): pass
+                continue
+            if b: return hata([tr_('Programın yanında olması gereken dosya eksik: {}').format(', '.join(b[:3])), tr_('Programı yeniden kurmayı ya da dosyalarının hepsini aynı klasöre koymayı dene.')], tr_('{} açılamadı').format(ad))
+            v = next(surum, None)
+            if v and exe: s.de(tr_('Açılmadı, başka bir ayarla deneniyor: {}').format(v[1])); W.surum_ayarla(exe, v[0]); son = v; continue
+            if son: W.surum_ayarla(exe, None)
+            n = [x for x in l.splitlines() if re.search(r'nhandled|import_dll|could not load|Bad EXE|failed', x)][-1:]; return hata([tr_('Bu program FATEM\'de çalışmıyor. Eksik parçalar ve farklı Windows ayarları denendi, olmadı.')] + [tr_('Ayrıntı: {}').format(x[:180]) for x in n], tr_('{} açılamadı').format(ad))
+    return oyunlu(is_) if oyun_mu(yol, t) else is_()
+def oyun_mu(yol, t):
+    for x in W.liste():
+        if W._exec(yol) in open(x['dosya']).read(): return x['oyun']
+    return bool(t and t['oyun'])
+# ---- Linux paketleri ve disk kalıpları
+def paket(p):
+    ad = os.path.basename(p); im.set_from_icon_name('package-x-generic', 6); im.set_pixel_size(64)
+    if p.lower().endswith('.deb'):
+        a = ortak.cikti(['dpkg-deb', '-f', p, 'Package']); 
+        if not a: sayfa(tr_('Bu dosya açılamıyor'), ad, [tr_('Dosya bozuk veya eksik inmiş. Yeniden indirmeyi dene.')], [KAPAT]); return
+        def f(s):
+            r, v = virus(s, p)
+            if v: return v
+            s.de(tr_('Kuruluyor...')); q = ortak.yonetici('apt-get', 'install', '-y', '--no-install-recommends', '-o', 'DPkg::Lock::Timeout=300', p); c = q.communicate()[0]
+            return hata(tr_('Paket kurulamadı. Parolayı ve internet bağlantısını denetle.')) if q.returncode else lambda: sayfa(tr_('{} hazır').format(a), tr_('Başlat menüsünde bulabilirsin.'), [], [KAPAT])
+        sayfa(tr_('{} bulundu').format(a), tr_('FATEM OS bunu sizin yerinize kursun mu?'), [tr_('Bu paket bütün sistemi değiştirebilir, o yüzden parolan sorulur. Yalnızca programın kendi sitesinden indirdiysen kur.')], [(tr_('Evet, kur'), lambda: Is(tr_('{} kuruluyor').format(a), f, ad)), (tr_('Hayır'), Gtk.main_quit)]); return
+    a = re.sub(r'[-_.]?(x86[-_]64|amd64|linux).*$', '', os.path.splitext(ad)[0], flags=re.I) or ad
+    def f(s):
+        r, v = virus(s, p)
+        if v: return v
+        d = W.EV + '/.local/share/fatem/uygulamalar'; os.makedirs(d, exist_ok=True); h = f'{d}/{ad}'; p == h or shutil.copy(p, h); os.chmod(h, 0o755); y = f'{W.UYG}/fatem-app-{W.slug(a)}.desktop'; os.makedirs(W.UYG, exist_ok=True)
+        open(y, 'w').write(f'[Desktop Entry]\nType=Application\nName={W._s(a)}\nExec=env APPIMAGE_EXTRACT_AND_RUN=1 {W._exec(h)}\nIcon=package-x-generic\nCategories=Utility;\n'); os.chmod(y, 0o755); shutil.copy(y, ortak.masaustu())
+        return lambda: sayfa(tr_('{} hazır').format(a), tr_('Simgesi masaüstünde ve Başlat menüsünde.'), [], [(tr_('Aç'), lambda: (ortak.calistir(['fatem-ac', os.path.basename(y)]), Gtk.main_quit())), KAPAT])
+    sayfa(tr_('{} bulundu').format(a), tr_('FATEM OS bunu sizin yerinize kursun mu?'), [tr_('Yalnızca güvendiğin dosyaları kur.')], [(tr_('Evet, kur'), lambda: Is(tr_('{} kuruluyor').format(a), f, ad)), (tr_('Hayır'), Gtk.main_quit)])
+def iso(p):
+    def f(s):
+        s.de(tr_('Disk kalıbı açılıyor...')); o = subprocess.run(['udisksctl', 'loop-setup', '-r', '--no-user-interaction', '-f', p], capture_output=True, text=True, env={**os.environ, 'LC_ALL': 'C'}); m = re.search(r'(/dev/loop\d+)', o.stdout)
+        if not m: return hata(tr_('Disk kalıbı açılamadı.'))
+        d = None
+        for _ in range(12):
+            for b in (m[1], m[1] + 'p1'):
+                o = subprocess.run(['udisksctl', 'mount', '--no-user-interaction', '-b', b], capture_output=True, text=True, env={**os.environ, 'LC_ALL': 'C'}); y = re.search(r' at (?:`)?(/.+?)[\'.]*\s*$', o.stdout + o.stderr)
+                if y: d = y[1]; break
+            if d: break
+            time.sleep(.5)
+        if not d: return hata(tr_('Disk kalıbı açılamadı.'))
+        k = W.kurulum_bul(d)
+        if not k: ortak.calistir(['thunar', d]); return Gtk.main_quit
+        return lambda: disk(d, k)
+    Is(os.path.basename(p), f)
+def disk(d, k):           # oyunlar diski D: olarak görsün
+    try:
+        y = W.ON + '/dosdevices/d:'
+        if os.path.isdir(W.ON + '/dosdevices'):
+            if os.path.islink(y): os.remove(y)
+            os.symlink(d, y)
+            W.hazir() and threading.Thread(target=lambda: W.kos('reg', 'add', r'HKLM\Software\Wine\Drives', '/v', 'd:', '/d', 'cdrom', '/f'), daemon=True).start()
+    except OSError: pass
+    sor(k); return False
+# ---- program listesi
+def liste():
+    l = W.liste(); sayfa(tr_('Windows programları'), tr_('Bir .exe veya .msi dosyasına çift tıkla ya da buradan seç.'), [], [(tr_('Program seç...'), sec), KAPAT]); s = Gtk.ScrolledWindow(vexpand=True); s.set_shadow_type(1); b = Gtk.ListBox(selection_mode=0); s.add(b); g.pack_start(s, True, True, 0); w.resize(600, 480)
+    for x in l:
+        r = Gtk.Box(spacing=10, border_width=7); i = Gtk.Image(); i.set_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(x['simge'])) if x['simge'].startswith('/') else Gio.ThemedIcon.new(x['simge']), 5); i.set_pixel_size(32); r.add(i); r.pack_start(Gtk.Label(label=x['ad'], xalign=0, ellipsize=3), True, True, 0)
+        v = Gtk.ComboBoxText(); v.set_tooltip_text(tr_('Program açılmıyorsa başka bir Windows gibi davranmayı dene')); [v.append(a, b) for a, b in (('', 'Windows 10'),) + W.SURUM]; v.set_active_id(W.surum_oku(x['exe'])); v.connect('changed', lambda v, x=x: threading.Thread(target=W.surum_ayarla, args=(x['exe'], v.get_active_id()), daemon=True).start()); x['exe'] and r.pack_end(v, False, False, 0)
+        k = Gtk.Button(label=tr_('Kaldır')); k.connect('clicked', lambda _, x=x: kaldir(x)); r.pack_end(k, False, False, 0); a = Gtk.Button(label=tr_('Aç')); a.connect('clicked', lambda _, x=x: ortak.calistir(['fatem-ac', x['kimlik'] + '.desktop'])); r.pack_end(a, False, False, 0); b.add(r)
+    if not l: b.add(Gtk.Label(label=tr_('Henüz Windows programı kurmadın.'), margin=20))
+    w.show_all(); return False
+def kaldir(x):
+    d = Gtk.MessageDialog(transient_for=w, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.YES_NO, text=tr_('{} kaldırılsın mı?').format(x['ad'])); r = d.run(); d.destroy()
+    if r == Gtk.ResponseType.YES: Is(tr_('{} kaldırılıyor').format(x['ad']), lambda s: (s.de(tr_('Bir pencere açılırsa onayla.')), W.kaldir(x), liste)[2])
+def sec():
+    d = Gtk.FileChooserDialog(title=tr_('Program seç'), transient_for=w, action=Gtk.FileChooserAction.OPEN); d.add_buttons(tr_('Vazgeç'), 0, tr_('Aç'), 1); f = Gtk.FileFilter(); f.set_name(tr_('Kurulum dosyaları')); [f.add_pattern(x) for x in ('*.exe', '*.EXE', '*.msi', '*.MSI', '*.iso', '*.ISO', '*.deb', '*.AppImage')]; d.add_filter(f); d.set_current_folder(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or W.EV); r = d.run(); p = d.get_filename(); d.destroy()
+    if r == 1 and p: dosya(p)
+def dosya(p):
+    n = p.lower()
+    if not os.path.exists(p): sayfa(tr_('Dosya bulunamadı'), os.path.basename(p), [tr_('Silinmiş ya da taşınmış olabilir.')], [KAPAT])
+    elif n.endswith(W.LINUX): paket(p)
+    elif n.endswith('.iso'): iso(p)
+    elif n.endswith('.lnk'): Is(os.path.splitext(os.path.basename(p))[0], lambda s: ac(s, p))
+    else: sor(p)
+if '--calistir' in A:
+    p = A[A.index('--calistir')+1]; ad = os.path.splitext(os.path.basename(p))[0]
+    if not os.path.exists(p): dosya(p)
+    else: Is(ad, lambda s: (lambda h: hata(tr_(h)) if h else ac(s, p))(hazirla(s) if not (W.hazir() and W.kap_hazir()) else s.de(tr_('Açılıyor...')) or ''))
+else:
+    a = [x for x in A if not x.startswith('--')]
+    if a and a[0].startswith('file://'): a[0] = Gio.File.new_for_uri(a[0]).get_path() or a[0]
+    if '--disk' in A and a: k = W.kurulum_bul(a[0]); disk(a[0], k) if k else liste()
+    else: dosya(os.path.abspath(a[0])) if a else liste()
+Gtk.main()

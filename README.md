@@ -44,6 +44,10 @@ Intel, AMD ve eski NVIDIA ekran kartlarının ve yaygın Wi-Fi kartlarının sü
 - 🎨 5 tema: FATEM Klasik, Gaming, Kristal, Gece, Kod · *5 themes*
 - 🛡️ FATEM Kalkan: ClamAV ile virüs tarama, karantina, güvenlik duvarı, izleyici engeli, kamera uyarısı · *Virus scan (ClamAV), quarantine, firewall, tracker blocking, camera alert*
 - 🔐 Uygulama izinleri: her uygulama için kamera, mikrofon ve konum ayrı ayrı açılıp kapatılır · *Per-app camera, microphone and location permissions*
+- 🪟 **Windows programları**: `.exe` ve `.msi` dosyasına çift tıkla, FATEM senin yerine kursun (Wine ile). Hepsi çalışmaz; hile korumalı oyunlar ve sürücüler çalışmaz · *Double-click .exe/.msi files and FATEM installs them (using Wine). Not every program works*
+- 🕹️ Oyun kolları: marka tanıma, tuş ve titreşim testi · Oyun Merkezi'nde Steam ve Windows oyunları · *Controller detection and test; Steam and Windows games in the Game Center*
+- 📱 **FATEM Link**: QR kodla telefon ve bilgisayar arasında dosya aktarma (aynı Wi-Fi) · *Phone file transfer over the same Wi-Fi*
+- 🌨️ Canlı duvar kâğıdı ve pano geçmişi (Win + V) · *Live wallpaper, clipboard history*
 - ⚙️ **FATEM SETTINGS** (açılış menüsünde F2): donanım testi, disk sağlığı, dosya kurtarma, parola sıfırlama, açılış ayarları. Anakartın kendi BIOS'unu değiştirmez · *Hardware tests, disk health, file rescue, password reset and startup options. Does not touch your motherboard's BIOS*
 - 🔊 Ses giriş ve çıkış cihazı seçimi · *Sound input and output device selection*
 - 💻 Yazılımcı Merkezi: VS Code, Git, Python, Node.js, C/C++, Docker ve dahası · *Developer Center*
@@ -57,8 +61,8 @@ Intel, AMD ve eski NVIDIA ekran kartlarının ve yaygın Wi-Fi kartlarının sü
 
 ## Gizlilik / Privacy
 
-FATEM OS hesap açtırmaz, reklam göstermez ve kullanım verisi toplamaz. Kendiliğinden yalnızca şunlara bağlanır: GitHub (yeni sürüm), Ubuntu (programlar ve saat), ClamAV (virüs listesi). Saat bozuksa Google ve Cloudflare sunucularından da saat sorulur. Senin kurduğun programların (Chrome, Discord gibi) kendi gizlilik kuralları vardır.
-*No accounts, no ads, no usage data. On its own it only connects to GitHub (new versions), Ubuntu (programs, time) and ClamAV (virus list); if the clock is wrong, Google and Cloudflare servers are also asked for the time. Programs you install have their own privacy rules.*
+FATEM OS hesap açtırmaz, reklam göstermez ve kullanım verisi toplamaz. Kendiliğinden yalnızca şunlara bağlanır: GitHub (yeni sürüm), Ubuntu (programlar ve saat), ClamAV (virüs listesi). Saat bozuksa Google ve Cloudflare sunucularından da saat sorulur. Windows programları için gereken ek parçalar WineHQ, Microsoft ve winetricks kaynaklarından iner. Senin kurduğun programların (Chrome, Discord gibi) kendi gizlilik kuralları vardır.
+*No accounts, no ads, no usage data. On its own it only connects to GitHub (new versions), Ubuntu (programs, time) and ClamAV (virus list); if the clock is wrong, Google and Cloudflare servers are also asked for the time. Extra parts for Windows programs come from WineHQ, Microsoft and winetricks sources. Programs you install have their own privacy rules.*
 
 ## Bilmen gerekenler / Good to know
 

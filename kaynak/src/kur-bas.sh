@@ -46,7 +46,7 @@ if [ -f /boot/grub/grub.cfg ] && [ -d /boot/grub/fatem ]; then      # açılış
   cp /usr/share/fatem/grub/arka.png /boot/grub/fatem/arka.png || true
 fi
 s 90 "Güvenlik parçaları ekleniyor"; systemctl daemon-reload || true
-(setsid -w /usr/lib/fatem/yetki parca duvar saat izin saglik kalkan kamera) >/dev/null 2>&1 < /dev/null || true
+(setsid -w /usr/lib/fatem/yetki parca link duvar saat izin saglik kalkan kamera) >/dev/null 2>&1 < /dev/null || true
 timedatectl set-ntp true 2>/dev/null || true; systemctl enable fatem-acilis >/dev/null 2>&1 || true; systemctl enable --now fatem-saat.timer fatem-kalkan.timer >/dev/null 2>&1 || true
 if [ ! -f /var/lib/fatem/gizlilik.json ]; then [ -x /usr/sbin/nft ] && /usr/lib/fatem/yetki duvar ac >/dev/null 2>&1 < /dev/null || true; [ -x /usr/sbin/NetworkManager ] && /usr/lib/fatem/yetki wifi-kimlik ac >/dev/null 2>&1 < /dev/null || true; fi
 rm -rf "${T:?}"; sync; s 100 "FATEM OS $S kuruldu. Bilgisayarı yeniden başlat."

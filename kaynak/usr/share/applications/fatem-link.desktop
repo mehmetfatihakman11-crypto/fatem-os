@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FATEM Link
+Comment=Telefonla bilgisayar arasında dosya aktar
+Exec=fatem-link %F
+Icon=fatem-link
+Categories=Network;
+StartupWMClass=fatem-link

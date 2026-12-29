@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=FATEM Asistan
+Exec=fatem-asistan
+Icon=fatem-asistan
+Categories=Utility;
+StartupWMClass=fatem-asistan

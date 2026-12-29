@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FATEM Update
+Exec=fatem-guncelle %f
+Icon=fatem-guncelle
+Categories=System;
+StartupWMClass=fatem-guncelle
+MimeType=application/x-fatem-guncelleme;

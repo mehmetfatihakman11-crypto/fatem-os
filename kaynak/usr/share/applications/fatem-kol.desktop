@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Oyun Kolları
+Comment=Kolunu dene, isim ver, pilini gör
+Exec=fatem-kol
+Icon=fatem-kol
+Categories=Settings;
+StartupWMClass=fatem-kol

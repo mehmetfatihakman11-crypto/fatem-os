@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Yazılımcı Merkezi
+Exec=fatem-kod
+Icon=fatem-kod
+Categories=Development;
+StartupWMClass=fatem-kod

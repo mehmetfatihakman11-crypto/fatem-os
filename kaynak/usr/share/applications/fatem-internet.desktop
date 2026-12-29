@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=İnternet
+Exec=fatem-internet
+Icon=applications-internet
+Categories=Network;
+StartupWMClass=fatem-internet

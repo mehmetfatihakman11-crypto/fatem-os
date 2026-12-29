@@ -1,7 +1,7 @@
 # ov12 kaynaklarını tr_() ile çevrilebilir hâle getirir. python3 cevir.py [liste]
 import ast,re,sys,json,os
 O='/home/claude/fatem/ov12/usr/'; G=['bin/fatem-shell','bin/fatem-control','bin/fatem-guncelle','bin/fatem-magaza','bin/fatem-kilit','bin/fatem-kur','bin/fatem-yilan','bin/fatem-cmd','lib/fatem/cmd.py','lib/fatem/bios.py']
-HAM=['bin/fatem-ilk','bin/fatem-asistan','bin/fatem-oyun','lib/fatem/anla.py','lib/fatem/parola-sor','lib/fatem/kablosuz.py','bin/fatem-wifi','bin/fatem-gaming','bin/fatem-kalkan','bin/fatem-kamera','bin/fatem-kod','lib/fatem/sescihaz.py','lib/fatem/ayarlar.py']
+HAM=['bin/fatem-ilk','bin/fatem-asistan','bin/fatem-oyun','lib/fatem/anla.py','lib/fatem/parola-sor','lib/fatem/kablosuz.py','bin/fatem-wifi','bin/fatem-gaming','bin/fatem-kalkan','bin/fatem-kamera','bin/fatem-kod','lib/fatem/sescihaz.py','lib/fatem/ayarlar.py','bin/fatem-exe','bin/fatem-link','bin/fatem-kol']
 DIS=re.compile(r'org\.|font:|standard::|<node|Open Sans|/usr/|\.desktop|_NET|/fatem|\\d|\$\{|^/[A-Za-z]|^  ~|%\w%|\(\?')
 YOK={'kaldır','güncelle','yardım','Gtk','Gdk','Wnck','GdkX11','PangoCairo','Vte','Notify','Delete','Return','KP_Enter','BackSpace','Escape','Network','Game','Graphics','AudioVideo','Audio','Video','Office','Development','Utility','TextEditor','Settings','System','MemAvailable','MemTotal','NotificationClosed','ActionInvoked','CloseNotification','GetCapabilities','Packages','Up','Down','Left','Right','Yeni.bat','ı','Linux ','çöp:','FATEM','Evet/','Masaüstü/','Komut İstemi/'}
 def aday(v): return isinstance(v,str) and len(v)<420 and v not in YOK and not DIS.search(v) and (re.search(r'[A-ZÇĞİÖŞÜ]?[a-zçğıöşü]{2,}',v) and (re.search('[çğışöüİĞÇŞÖÜ]',v) or re.search(r'(^|[ >•◂▸\n])[A-ZÇĞİÖŞÜ][a-zçğıöşü]+',v)))

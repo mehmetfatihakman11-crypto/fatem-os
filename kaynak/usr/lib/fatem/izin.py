@@ -2,7 +2,7 @@
 # Kamera: çekirdek (AppArmor) aygıtı kapatır.  Mikrofon: fatem-kalkan nöbetçisi kaydı sessiz kaynağa çevirir.  Konum: konum hizmeti ve tarayıcı ilkesi.
 import json, os, shlex, shutil, re, glob, configparser
 TUR = ('kamera', 'mikrofon', 'konum'); DOSYA = '/var/lib/fatem/izin.json'; D = ('/usr/local/share/applications', '/usr/share/applications')
-ORTAK = {'python3', 'python3.12', 'bash', 'dash', 'sh', 'env', 'perl', 'xdg-open', 'gtk-launch', 'sudo', 'pkexec', 'java', 'wine', 'exo-open'}
+ORTAK = {'python3', 'python3.12', 'bash', 'dash', 'sh', 'env', 'perl', 'xdg-open', 'gtk-launch', 'fatem-ac', 'fatem-exe', 'sudo', 'pkexec', 'java', 'wine', 'exo-open'}
 def durum():
     try: j = json.load(open(DOSYA))
     except (OSError, ValueError): j = {}

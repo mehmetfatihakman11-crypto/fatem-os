@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=FATEM OS'u Diske Kur
+Exec=fatem-kur
+Icon=fatem-kur
+Categories=System;
+StartupWMClass=fatem-kur

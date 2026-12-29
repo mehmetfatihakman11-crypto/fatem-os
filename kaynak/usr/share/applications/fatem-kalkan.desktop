@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=FATEM Kalkan
+Exec=fatem-kalkan
+Icon=fatem-kalkan
+Categories=System;Security;
+StartupWMClass=fatem-kalkan

@@ -19,18 +19,44 @@ if {'--ac', '--kapat', '--degistir', '--sifirla'} & set(sys.argv):
     sys.exit()
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib, Gio
-import katalog
+import katalog, glob, winexe
 from dil import tr_
 GLib.set_prgname('fatem-oyun')
 w = Gtk.Window(title=tr_('Oyun Merkezi'), icon_name='fatem-oyun'); w.set_default_size(820, 600); w.connect('destroy', Gtk.main_quit); k = Gtk.Box(orientation=1); w.add(k)
 u = Gtk.Box(spacing=14, border_width=14); u.get_style_context().add_class('yan'); u.add(Gtk.Image(icon_name='fatem-oyun', pixel_size=56)); v = Gtk.Box(orientation=1, spacing=4, valign=3); t = Gtk.Label(xalign=0); t.set_markup('<span size="x-large" weight="bold">' + tr_('Oyun Merkezi') + '</span>'); v.add(t); d = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=tr_('Ekran kartı denetleniyor...')); v.add(d); u.pack_start(v, True, True, 0)
-m = Gtk.Box(spacing=8, valign=3); m.add(Gtk.Label(label=tr_('Oyun Modu'))); a = Gtk.Switch(active=ortak.oku().get('oyun_modu', False)); a.connect('notify::active', lambda s, _: s.get_active() != ortak.oku()['oyun_modu'] and ortak.calistir(['fatem-oyun', '--ac' if s.get_active() else '--kapat'])); a.set_tooltip_text(tr_('İşlemciyi tam güce alır, bildirimleri susturur ve Gaming temasını açar (Win + G)')); m.add(a); u.pack_end(m, False, False, 0); k.pack_start(u, False, False, 0)
+m = Gtk.Box(spacing=8, valign=3); m.add(Gtk.Label(label=tr_('Oyun Modu'))); a = Gtk.Switch(active=ortak.oku().get('oyun_modu', False)); a.connect('notify::active', lambda s, _: s.get_active() != ortak.oku()['oyun_modu'] and ortak.calistir(['fatem-oyun', '--ac' if s.get_active() else '--kapat'])); a.set_tooltip_text(tr_('İşlemciyi tam güce alır, bildirimleri susturur ve Gaming temasını açar (Win + G)')); m.add(a); u.pack_end(m, False, False, 0); alt = Gtk.Box(spacing=8, border_width=8); k.pack_end(alt, False, False, 0); oo = Gtk.CheckButton(label=tr_('Oyun açılınca Oyun Modu\'na geç'), active=ortak.oku().get('oyun_otomatik', True)); oo.connect('toggled', lambda c: ortak.yaz(oyun_otomatik=c.get_active())); alt.pack_start(oo, True, True, 0)
+for m_, k_ in ((tr_('Windows oyunu ekle'), ['fatem-exe']), (tr_('Oyun kolları'), ['fatem-kol'])): b_ = Gtk.Button(label=m_); b_.connect('clicked', lambda _, k_=k_: ortak.calistir(k_)); alt.pack_end(b_, False, False, 0)
+k.pack_start(u, False, False, 0)
 s = Gtk.ScrolledWindow(hscrollbar_policy=2); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=2, homogeneous=True, column_spacing=8, row_spacing=8, border_width=12, valign=1); s.add(f); k.pack_start(s, True, True, 0)
 def ac(x):               # GameMode ve MangoHud kuruluysa oyun onlarla başlar (FPS göstergesi yalnızca Oyun Modunda)
     k = (['mangohud'] if shutil.which('mangohud') and ortak.oku()['oyun_modu'] else []) + (['gamemoderun'] if shutil.which('gamemoderun') else [])
-    ortak.calistir(k + ['gtk-launch', x])
+    ortak.calistir(k + ['fatem-ac', x])
+def steam():              # kurulu Steam oyunları: [(ad, numara)]
+    r = {}; ev = os.path.expanduser('~')
+    for k in (ev + '/.steam/steam', ev + '/.steam/debian-installation', ev + '/.local/share/Steam'):
+        try: d = {k} | set(re.findall(r'"path"\s+"([^"]+)"', open(k + '/steamapps/libraryfolders.vdf', errors='replace').read()))
+        except OSError: continue
+        for y in d:
+            for m in glob.glob(glob.escape(y) + '/steamapps/appmanifest_*.acf'):
+                try: b = open(m, errors='replace').read()
+                except OSError: continue
+                n = re.search(r'"name"\s+"([^"]+)"', b); i = re.search(r'"appid"\s+"(\d+)"', b)
+                if n and i and not re.search(r'^(Proton|Steam Linux Runtime|Steamworks)', n[1]): r[i[1]] = n[1]
+    return sorted(((a, i) for i, a in r.items()), key=lambda x: x[0].casefold())
+def oyun_modunda(k):
+    a = ortak.oku()
+    if a.get('oyun_otomatik', True) and not a['oyun_modu']: subprocess.run(['fatem-oyun', '--ac'])
+    ortak.calistir(k)
+def arka(k): threading.Thread(target=oyun_modunda, args=(k,), daemon=True).start()
+def kart(ad, b, simge, dugmeler):
+    x = Gtk.Box(spacing=10, border_width=8); i = Gtk.Image(gicon=Gio.FileIcon.new(Gio.File.new_for_path(simge)) if simge.startswith('/') else Gio.ThemedIcon.new_from_names([simge, 'fatem-oyun']), pixel_size=44); x.add(i); y = Gtk.Box(orientation=1, valign=3); z = Gtk.Label(xalign=0, ellipsize=3); z.set_markup('<b>' + GLib.markup_escape_text(ad) + '</b>'); y.add(z); y.add(Gtk.Label(label=b, xalign=0, wrap=True, max_width_chars=22, lines=2, ellipsize=3)); x.pack_start(y, True, True, 0); q = Gtk.Box(orientation=1, spacing=4, valign=3)
+    for m, g, ip in dugmeler: o = Gtk.Button(label=m); o.set_tooltip_text(ip); o.connect('clicked', lambda _, g=g: g()); q.add(o)
+    x.pack_end(q, False, False, 0); r = Gtk.Frame(); r.add(x); f.add(r)
 def doldur():
     for c in f.get_children(): c.destroy()
+    for o in winexe.liste():
+        if o['oyun']: kart(o['ad'], tr_('Windows oyunu'), o['simge'], [(tr_('Oyna'), lambda o=o: ortak.calistir(['fatem-ac', o['kimlik'] + '.desktop']), None)])
+    for ad, i in steam(): kart(ad, tr_('Steam oyunu'), 'steam', [(tr_('Oyna'), lambda i=i: arka(['steam', 'steam://rungameid/' + i]), None), ('ProtonDB', lambda i=i: ortak.calistir(['xdg-open', 'https://www.protondb.com/app/' + i]), tr_('Windows oyunu Linux\'ta çalışıyor mu, oyuncuların notlarına bak'))])
     H = [(tr_('Yılan'), tr_('FATEM ile gelir'), 'fatem-yilan', 'fatem-yilan.desktop', None), (tr_('Mayın Tarlası'), tr_('FATEM ile gelir'), 'org.gnome.Mines', 'org.gnome.Mines.desktop', None), (tr_('Solitaire'), tr_('FATEM ile gelir'), 'gnome-aisleriot', 'sol.desktop', None)] + [(p['ad'], tr_(p['bilgi']), p['simge'], p.get('masa'), n) for n, p in katalog.K.items() if p.get('oyun')]
     for ad, b, i, ms, n in H:
         q = katalog.kurulu(katalog.K[n]) if n else os.path.exists('/usr/share/applications/' + ms); x = Gtk.Box(spacing=10, border_width=8); x.add(Gtk.Image(icon_name=i, pixel_size=44)); y = Gtk.Box(orientation=1, valign=3); z = Gtk.Label(xalign=0, ellipsize=3); z.set_markup('<b>' + GLib.markup_escape_text(ad) + '</b>'); y.add(z); y.add(Gtk.Label(label=b, xalign=0, wrap=True, max_width_chars=24, lines=3, ellipsize=3)); x.pack_start(y, True, True, 0); o = Gtk.Button(label=tr_('Oyna') if q else tr_('İndir'), valign=3); o.connect('clicked', lambda _, q=q, ms=ms, n=n: ac(ms) if q and ms and os.path.exists('/usr/share/applications/' + ms) else ortak.calistir(['fatem-cmd', 'indir', n])); x.pack_end(o, False, False, 0); r = Gtk.Frame(); r.add(x); f.add(r)

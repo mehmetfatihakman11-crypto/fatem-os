@@ -1,0 +1,119 @@
+#!/usr/bin/python3
+# FATEM Link: telefon ile bilgisayar arasında aynı Wi-Fi üzerinden dosya ve yazı aktarma.
+# Yalnızca bu pencere açıkken çalışır; adresteki gizli anahtar her açılışta değişir.
+import gi, sys, os, re, threading, secrets, socket, html, json, time, shutil, subprocess, urllib.parse, ipaddress, mimetypes
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+import ortak
+from dil import tr_
+GLib.set_prgname('fatem-link'); KAPI = 8777; ANAHTAR = secrets.token_urlsafe(9); EN = 20 << 30
+HEDEF = os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser('~'), 'FATEM Link'); VER = {}; TEL = set(); H = html.escape
+def temiz(a):
+    a = re.sub(r'[\x00-\x1f/\\:*?"<>|]', '_', os.path.basename((a or '').replace('\\', '/'))).strip('. ')[:150]; return a or 'dosya'
+def yer(a):
+    os.makedirs(HEDEF, exist_ok=True); n, u = os.path.splitext(a); k = 2; p = f'{HEDEF}/{a}'
+    while os.path.lexists(p) or os.path.lexists(p + '.gelen'): p = f'{HEDEF}/{n} ({k}){u}'; k += 1
+    return p
+SAYFA = '''<!doctype html><html lang="@DIL"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>FATEM Link</title><style>
+*{box-sizing:border-box}body{margin:0;font:17px system-ui,sans-serif;color:#eaf4ff;background:linear-gradient(#134a86,#04142e) fixed;min-height:100vh}main{max-width:520px;margin:auto;padding:22px 18px 50px}h1{font-size:25px;margin:4px 0 2px}p{opacity:.8;margin:0 0 18px}
+section{background:#ffffff14;border:1px solid #ffffff2b;border-radius:14px;padding:16px;margin:14px 0}h2{font-size:18px;margin:0 0 12px}.d{display:block;width:100%;padding:15px;border:0;border-radius:10px;background:#2a9df4;color:#fff;font:600 17px system-ui;text-align:center;text-decoration:none;cursor:pointer}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}textarea{width:100%;height:84px;border-radius:10px;border:0;padding:10px;font:16px system-ui;margin-bottom:10px}.s{padding:9px 0;border-bottom:1px solid #ffffff1f;overflow-wrap:anywhere}.c{height:7px;border-radius:9px;background:#0005;margin-top:6px;overflow:hidden}.c i{display:block;height:100%;width:0;background:#41e08a}a.i{color:#9ed6ff;display:block;padding:12px 0;border-bottom:1px solid #ffffff1f;overflow-wrap:anywhere}</style>
+<main><h1>FATEM Link</h1><p>@BAGLI</p><section><h2>@GONDER</h2><label class="d">@SEC<input type="file" multiple id="f"></label><div id="l"></div></section>
+<section><h2>@YAZI</h2><textarea id="y" placeholder="@YAZIP"></textarea><button class="d" id="g">@YOLLA</button></section><section><h2>@AL</h2><div id="v"></div></section></main>
+<script>const K=location.pathname.replace(/\\/$/,''),$=i=>document.getElementById(i);function yukle(d){return new Promise(b=>{const s=document.createElement('div');s.className='s';s.textContent=d.name;const c=document.createElement('div');c.className='c';const i=document.createElement('i');c.append(i);s.append(c);$('l').prepend(s);const x=new XMLHttpRequest();x.open('POST',K+'/al');x.setRequestHeader('X-Ad',encodeURIComponent(d.name));x.upload.onprogress=e=>{i.style.width=(100*e.loaded/e.total)+'%'};x.onloadend=()=>{if(x.status==200){i.style.width='100%';s.firstChild.textContent='✔ '+d.name}else{i.style.background='#ff5470';s.firstChild.textContent='✖ '+d.name}b()};x.send(d)})}
+$('f').onchange=async e=>{for(const d of [...e.target.files])await yukle(d);e.target.value=''};$('g').onclick=async()=>{const t=$('y').value;if(!t.trim())return;const r=await fetch(K+'/yazi',{method:'POST',body:t});if(r.ok){$('y').value='';$('g').textContent='✔';setTimeout(()=>$('g').textContent='@YOLLA',1500)}};
+let son='';async function bak(){try{const l=await(await fetch(K+'/liste')).json(),t=JSON.stringify(l);if(t!=son){son=t;$('v').textContent=l.length?'':'@BOS';for(const d of l){const a=document.createElement('a');a.className='i';a.href=K+'/ver/'+d[0];a.textContent='⬇ '+d[1]+'  ('+d[2]+')';$('v').append(a)}}}catch(e){}}bak();setInterval(bak,2500)</script></html>'''
+def sayfa():
+    for k, v in sorted(dict(DIL=ortak_dil(), BAGLI=tr_('Bilgisayarına bağlandın.'), GONDER=tr_('Bilgisayara gönder'), SEC=tr_('Foto veya dosya seç'), YAZIP=tr_('Bağlantı ya da yazı yapıştır'), YAZI=tr_('Yazı gönder'), YOLLA=tr_('Gönder'), AL=tr_('Bilgisayardan al'), BOS=tr_('Bilgisayardaki pencereden dosya ekle, burada görünür.')).items(), key=lambda x: -len(x[0])): yield k, H(v).replace("'", '&#39;')
+def ortak_dil():
+    from dil import KOD
+    return KOD[:2]
+METIN = SAYFA
+for _k, _v in sayfa(): METIN = METIN.replace('@' + _k, _v)
+def boyut(n): return f'{n/1e6:.1f} MB' if n > 1e6 else f'{max(1, n//1000)} KB'
+class Sunucu(BaseHTTPRequestHandler):
+    server_version = 'FATEM'; sys_version = ''; protocol_version = 'HTTP/1.1'; timeout = 60
+    def log_message(s, *a): pass
+    def yanit(s, kod, b=b'', tur='text/plain; charset=utf-8', **k):
+        s.send_response(kod); s.send_header('Content-Type', tur); s.send_header('Content-Length', str(len(b))); s.send_header('Cache-Control', 'no-store'); s.send_header('Referrer-Policy', 'no-referrer'); s.send_header('X-Content-Type-Options', 'nosniff'); s.send_header('X-Frame-Options', 'DENY'); s.end_headers(); s.command == 'HEAD' or s.wfile.write(b)
+    def yol(s):               # yalnızca yerel ağ, doğru anahtar ve bu bilgisayarın kendi adresi
+        p = urllib.parse.urlsplit(s.path).path.split('/'); ip = ipaddress.ip_address(s.client_address[0]); ev = (s.headers.get('Host') or '').rsplit(':', 1)[0]
+        try: ipaddress.ip_address(ev)
+        except ValueError: return None
+        if not (ip.is_private or ip.is_loopback) or len(p) < 2 or not secrets.compare_digest(p[1].encode(), ANAHTAR.encode()): return None
+        if ip not in TEL: TEL.add(ip); GLib.idle_add(baglandi)
+        return '/'.join(p[2:])
+    def do_GET(s):
+        y = s.yol()
+        if y is None: s.close_connection = True; return s.yanit(404)
+        if y == '': return s.yanit(200, METIN.encode(), 'text/html; charset=utf-8')
+        if y == 'liste': return s.yanit(200, json.dumps([[i, os.path.basename(p), boyut(os.path.getsize(p))] for i, p in list(VER.items()) if os.path.isfile(p)]).encode(), 'application/json')
+        p = VER.get(y[4:]) if y.startswith('ver/') else None
+        if not p or not os.path.isfile(p): return s.yanit(404)
+        with open(p, 'rb') as f:
+            n = os.fstat(f.fileno()).st_size; s.send_response(200); s.send_header('Content-Type', mimetypes.guess_type(p)[0] or 'application/octet-stream'); s.send_header('Content-Length', str(n)); s.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + urllib.parse.quote(os.path.basename(p))); s.send_header('X-Content-Type-Options', 'nosniff'); s.end_headers()
+            try: shutil.copyfileobj(f, s.wfile, 1 << 18)
+            except OSError: s.close_connection = True; return
+        GLib.idle_add(gunluk, tr_('Telefona gönderildi: {}').format(os.path.basename(p)))
+    def do_POST(s):
+        y = s.yol()
+        try: n = int(s.headers.get('Content-Length', -1))
+        except ValueError: n = -1
+        if y not in ('al', 'yazi') or n < 0 or n > EN or y == 'yazi' and n > 200000: s.close_connection = True; return s.yanit(404 if y is None else 400)
+        if y == 'yazi': t = s.rfile.read(n).decode('utf8', 'replace'); GLib.idle_add(yazi, t); return s.yanit(200)
+        os.makedirs(HEDEF, exist_ok=True)
+        if n > shutil.disk_usage(HEDEF).free - (500 << 20): s.close_connection = True; return s.yanit(507)
+        with KILIT: p = yer(temiz(urllib.parse.unquote(s.headers.get('X-Ad', '')))); f = open(p + '.gelen', 'xb')
+        k = n
+        try:
+            with f:
+                while k:
+                    b = s.rfile.read(min(k, 1 << 18))
+                    if not b: raise OSError
+                    f.write(b); k -= len(b)
+            os.rename(p + '.gelen', p)
+        except OSError: os.path.exists(p + '.gelen') and os.remove(p + '.gelen'); s.close_connection = True; return
+        s.yanit(200); GLib.idle_add(geldi, p)
+KILIT = threading.Lock()
+class S(ThreadingHTTPServer): daemon_threads = True; allow_reuse_address = True; request_queue_size = 16
+w = Gtk.Window(title='FATEM Link', icon_name='fatem-link'); w.set_default_size(760, 560); w.set_position(1); ana = Gtk.Box(orientation=1); w.add(ana)
+u = Gtk.Box(spacing=14, border_width=14); u.get_style_context().add_class('yan'); u.add(Gtk.Image(icon_name='fatem-link', pixel_size=56)); bas = Gtk.Label(xalign=0, wrap=True); u.pack_start(bas, True, True, 0); ana.pack_start(u, False, False, 0)
+g = Gtk.Box(spacing=20, border_width=18); ana.pack_start(g, True, True, 0); sol = Gtk.Box(orientation=1, spacing=10); g.pack_start(sol, False, False, 0); sag = Gtk.Box(orientation=1, spacing=8); g.pack_start(sag, True, True, 0); qr = Gtk.Image(); sol.add(qr); ad = Gtk.Label(selectable=True, wrap=True, wrap_mode=1, max_width_chars=32); sol.add(ad)
+not_ = Gtk.Label(label=tr_('Telefon ve bilgisayar aynı Wi-Fi\'de olmalı. Bağlantı yalnızca bu pencere açıkken çalışır. Ortak (kafe, okul) ağlarda kullanma, aktarım şifreli değildir.'), wrap=True, max_width_chars=34, xalign=0); not_.get_style_context().add_class('dim-label'); sol.add(not_)
+def B(k, m, f): b = Gtk.Button(label=m); b.connect('clicked', lambda _: f()); k.pack_start(b, False, False, 0); return b
+t = Gtk.Label(xalign=0); t.set_markup('<b>' + tr_('Telefona gönderilecekler') + '</b>'); sag.pack_start(t, False, False, 0); k = Gtk.Box(spacing=8); sag.pack_start(k, False, False, 0)
+def ekle(p):
+    if os.path.isfile(p) and p not in VER.values(): VER[secrets.token_hex(6)] = p; gunluk(tr_('Telefonda hazır: {}').format(os.path.basename(p)))
+def sec():
+    d = Gtk.FileChooserDialog(title=tr_('Dosya seç'), transient_for=w, action=Gtk.FileChooserAction.OPEN, select_multiple=True); d.add_buttons(tr_('Vazgeç'), 0, tr_('Ekle'), 1); r = d.run(); l = d.get_filenames(); d.destroy()
+    if r == 1: [ekle(p) for p in l]
+B(k, tr_('Dosya ekle...'), sec); B(k, tr_('Gelenler klasörü'), lambda: (os.makedirs(HEDEF, exist_ok=True), ortak.calistir(['thunar', HEDEF]))); B(k, tr_('Temizle'), lambda: (VER.clear(), [c.destroy() for c in lb.get_children()]))
+sw = Gtk.ScrolledWindow(vexpand=True); sw.set_shadow_type(1); lb = Gtk.ListBox(selection_mode=0); sw.add(lb); sag.pack_start(sw, True, True, 0); ip = Gtk.Label(label=tr_('Dosyaları buraya sürükleyip bırakabilirsin.'), xalign=0); ip.get_style_context().add_class('dim-label'); sag.pack_start(ip, False, False, 0)
+w.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY); w.drag_dest_add_uri_targets(); w.connect('drag-data-received', lambda _, c, x, y, d, i, z: [ekle(GLib.filename_from_uri(q)[0]) for q in d.get_uris() if q.startswith('file://')])
+def gunluk(m, f=None):
+    r = Gtk.Box(border_width=7, spacing=8); r.pack_start(Gtk.Label(label=m, xalign=0, wrap=True, wrap_mode=2, max_width_chars=44), True, True, 0)
+    if f: r.pack_end(b := Gtk.Button(label=tr_('Aç')), False, False, 0); b.connect('clicked', lambda _: f())
+    lb.prepend(r); r.show_all(); return False
+def geldi(p):
+    ortak.calistir(['fatem-bildir', tr_('Telefondan dosya geldi'), os.path.basename(p), 'fatem-link']); zarar = p.lower().endswith(('.exe', '.msi', '.desktop', '.sh', '.bat', '.deb', '.appimage', '.run')); return gunluk('✔ ' + os.path.basename(p), (lambda: ortak.calistir(['thunar', HEDEF])) if zarar else (lambda: ortak.calistir(['xdg-open', p])))
+def yazi(t): c = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD); c.set_text(t, -1); c.store(); return gunluk(tr_('Yazı panoya kopyalandı: {}').format(' '.join(t.split())[:80]))
+def baglandi(): baslik(tr_('Telefon bağlandı'), tr_('Dosya gönderip alabilirsin.')); return False
+def baslik(a, b): bas.set_markup(f'<span size="x-large" weight="bold">{GLib.markup_escape_text(a)}</span>\n{GLib.markup_escape_text(b)}')
+D = {'ip': None, 's': None}
+def bak():
+    i = (ortak.ip()[1] or '').split('/')[0]
+    if i == D['ip']: return True
+    D['ip'] = i
+    if not i: baslik(tr_('İnternet bağlantısı yok'), tr_('Önce Wi-Fi\'ye bağlan.')); qr.clear(); ad.set_text(''); return True
+    a = f'http://{i}:{KAPI}/{ANAHTAR}/'; ad.set_text(a); baslik(tr_('Telefonunla QR kodu okut'), tr_('Telefonuna uygulama kurman gerekmez.'))
+    if shutil.which('qrencode'):
+        b = subprocess.run(['qrencode', '-t', 'PNG', '-s', '8', '-m', '3', '-o', '-', a], capture_output=True).stdout; y = GdkPixbuf.PixbufLoader.new_with_type('png'); y.write(b); y.close(); q = y.get_pixbuf(); qr.set_from_pixbuf(q.scale_simple(250, 250, GdkPixbuf.InterpType.NEAREST))
+    else: not_.set_text(tr_('Telefonunun tarayıcısına üstteki adresi yaz.') + ' ' + not_.get_text())
+    return True
+def kapat(*_):
+    w.hide(); D['s'] and threading.Thread(target=D['s'].shutdown, daemon=True).start(); ortak.yetki('link', 'kapat'); Gtk.main_quit()
+w.connect('destroy', kapat)
+try: D['s'] = S(('0.0.0.0', KAPI), Sunucu); threading.Thread(target=D['s'].serve_forever, daemon=True).start(); ortak.yetki('link', 'ac'); bak(); GLib.timeout_add(3000, bak)
+except OSError: baslik(tr_('FATEM Link zaten açık'), tr_('Açık olan pencereyi kullan.'))
+[ekle(os.path.abspath(p)) for p in sys.argv[1:]]; w.show_all(); Gtk.main()

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Toplu iş dosyasını çalıştır
+Exec=fatem-cmd %f
+Icon=fatem-cmd
+NoDisplay=true
+MimeType=application/x-bat;application/x-msdos-batch;

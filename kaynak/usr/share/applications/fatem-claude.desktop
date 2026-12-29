@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Claude
+Exec=fatem-internet --uygulama=https://claude.ai
+Icon=im-user
+Categories=Network;
+StartupWMClass=claude.ai
+

@@ -860,3 +860,177 @@ Bazı yerler yavaş okundu ({} ms). Disk yaşlanıyor olabilir.|Some places were
 USB bellekte yeterli yer yok|Not enough space on the USB drive
 Bazı dosyalar kopyalanamadı|Some files could not be copied
 Dosyalar USB belleğe kopyalandı|Files were copied to the USB drive
+Kabarcıklar|Bubbles
+Kar|Snow
+Yağmur|Rain
+Yıldızlar|Stars
+Ateş böcekleri|Fireflies
+Kurulum dosyası bulundu|Installer found
+<b>Pano geçmişi</b>|<b>Clipboard history</b>
+Pano geçmişi|Clipboard history
+Yalnızca bilgisayar açıkken tutulur, diske yazılmaz.|Kept only while the computer is on, never written to disk.
+Oyun kolu|Game controller
+Windows programları desteği kuruluyor|Installing Windows program support
+.exe dosyaları açılabilsin diye arka planda yaklaşık 300 MB inecek. Sen kullanmaya devam et.|About 300 MB will download in the background so .exe files can open. You can keep working.
+Temizle|Clear
+Kopyaladıklarımı hatırla|Remember what I copy
+Evet, kur|Yes, install
+Canlı duvar kâğıdı|Live wallpaper
+Kolun şarjı bitiyor|Controller battery low
+Oyun kolu çıkarıldı|Game controller disconnected
+İçinde bir kurulum var. FATEM OS bunu sizin yerinize kursun mu?|It contains an installer. Should FATEM OS install it for you?
+\nFATEM OS bunu sizin yerinize kursun mu?|\nShould FATEM OS install it for you?
+Açmak için buraya tıkla.|Click here to open it.
+Şimdi değil|Not now
+Kopyaladığın yazılar ve resimler burada görünür.|Text and pictures you copy appear here.
+{} bağlandı|{} connected
+{} takıldı|{} connected
+{} kolu|{} controller
+{}: pil %{}|{}: battery {}%
+Klasörü aç|Open folder
+Kolu dene|Test controller
+Kablosuz|Wireless
+USB kablosuyla|USB cable
+PlayStation uyumlu|PlayStation compatible
+Markası bilinmiyor|Unknown brand
+Pil %{}|Battery {}%
+Oyun Kolları|Game Controllers
+Oyun kolları|Game controllers
+Hareketli efekt pilde, oyunda ve tam ekranda kendisi durur.|The effect pauses on battery, in games and in full screen.
+Kolu dene ve ayarla|Test and set up controller
+Windows programları|Windows programs
+.exe ve .msi dosyalarına çift tıkla, FATEM gerisini halleder. Hile korumalı oyunlar ve sürücüler çalışmaz.|Double-click .exe and .msi files and FATEM does the rest. Games with anti-cheat and drivers do not work.
+Bağlı kol yok. Kolunu USB kablosuyla tak.|No controller connected. Plug yours in with a USB cable.
+Kol|Controller
+Marka|Brand
+Bağlantı|Connection
+Bilinmiyor|Unknown
+Güncellemeleri denetle|Check for updates
+Güncelleme sunucusuna şu anda ulaşılamıyor. Biraz sonra yeniden dene.|The update server cannot be reached right now. Try again in a little while.
+Güncellemeleri denetlemek için internete bağlan.|Connect to the internet to check for updates.
+Wi-Fi'ye bağlan|Connect to Wi-Fi
+Son denetleme: {}|Last checked: {}
+İnternet bağlantısı yok|No internet connection
+Artık .exe dosyalarını çift tıklayarak açabilirsin.|You can now open .exe files by double-clicking them.
+Windows desteği|Windows support
+.exe ve .msi dosyalarını açar|Opens .exe and .msi files
+Oyun açılınca Oyun Modu'na geç|Switch to Gaming Mode when a game starts
+Windows oyunu ekle|Add Windows game
+Steam oyunu|Steam game
+Windows oyunu|Windows game
+Windows oyunu Linux'ta çalışıyor mu, oyuncuların notlarına bak|See player reports on whether a Windows game runs on Linux
+Windows desteği hazırlanıyor. İlk seferde birkaç dakika sürer.|Preparing Windows support. The first time takes a few minutes.
+Önce virüs taraması yapılır, sonra program kurulur ve simgesi masaüstüne konur. Kurarak programın kullanım sözleşmesini kabul etmiş olursun. Yalnızca güvendiğin dosyaları kur.|A virus scan runs first, then the program is installed and its icon is placed on the desktop. By installing you accept the program's license terms. Only install files you trust.
+FATEM OS bunu sizin yerinize kursun mu?|Should FATEM OS install it for you?
+Virüs taraması yapılıyor...|Scanning for viruses...
+Kuruluyor...|Installing...
+Simgeler konuyor...|Adding icons...
+Simgesi masaüstünde ve Başlat menüsünde.|Its icon is on the desktop and in the Start menu.
+Bir .exe veya .msi dosyasına çift tıkla ya da buradan seç.|Double-click an .exe or .msi file, or choose one here.
+Kurulum dosyaları|Installers
+Windows klasörü hazırlanıyor|Preparing the Windows folder
+Bu dosya açılamıyor|This file cannot be opened
+Bu program bu bilgisayara uygun değil|This program does not fit this computer
+Sürücü kurmana gerek yok|You do not need to install drivers
+FATEM OS diske kurulu değil. Kurduğun program bilgisayar kapanınca silinir.|FATEM OS is not installed on the disk. The program will be gone when the computer turns off.
+Bu kurulum gerektirmeyen bir Windows programı. Yalnızca güvendiğin programları aç.|This is a Windows program that needs no installation. Only open programs you trust.
+Bu program açılsın mı?|Open this program?
+Virüs bulundu!|Virus found!
+Bu programın kurulum penceresi açıldı. Adımları orada tamamla, gerisini FATEM yapar.|The program's own installer is open. Finish the steps there and FATEM does the rest.
+FATEM Kalkan hazır olmadığı için virüs taraması yapılamadı.|No virus scan was made because FATEM Shield is not ready.
+Program bulunamadı|Program not found
+.NET desteği indiriliyor. Yalnızca ilk seferde gerekir.|Downloading .NET support. Only needed the first time.
+Yalnızca güvendiğin dosyaları kur.|Only install files you trust.
+Disk kalıbı açılıyor...|Opening disc image...
+Program açılmıyorsa başka bir Windows gibi davranmayı dene|If the program does not open, try acting like another Windows version
+Program seç|Choose a program
+Dosya bulunamadı|File not found
+Olmadı|That did not work
+Dosya açılamadı|The file could not be opened
+Dosya bozuk, eksik inmiş veya bir Windows programı değil. Yeniden indirmeyi dene.|The file is damaged, incomplete or not a Windows program. Try downloading it again.
+ARM işlemcili bilgisayarlar için yapılmış. Programın x64 veya x86 sürümünü indir.|It was made for ARM computers. Download the x64 or x86 version.
+Hile koruması yalnızca gerçek Windows'ta çalışıyor. Bunu FATEM düzeltemez, boşuna uğraşma diye baştan söylüyoruz.|Its anti-cheat only works on real Windows. FATEM cannot fix that, so we are telling you up front.
+Windows sürücüleri FATEM'de çalışmaz. FATEM, sürücülerin çoğunu kendisi tanır.|Windows drivers do not work in FATEM. FATEM recognizes most hardware by itself.
+Bu programın FATEM'e uygun sürümü var ve daha sorunsuz çalışır. İnternetten o kurulur.|This program has a version made for FATEM that works better. That one will be installed from the internet.
+{} bulundu|{} found
+Kendim kurarım|I will do it myself
+Dosya açılmadı. Silmen iyi olur.|The file was not opened. You should delete it.
+Dosyayı sil|Delete file
+Virüs taraması tamamlanamadı.|The virus scan could not finish.
+{} hazır|{} is ready
+Bu paket bütün sistemi değiştirebilir, o yüzden parolan sorulur. Yalnızca programın kendi sitesinden indirdiysen kur.|This package can change the whole system, so your password is needed. Only install it if you got it from the program's own site.
+Disk kalıbı açılamadı.|The disc image could not be opened.
+Program seç...|Choose a program...
+Silinmiş ya da taşınmış olabilir.|It may have been deleted or moved.
+{} FATEM'de çalışmaz|{} does not work on FATEM
+Yine de dene|Try anyway
+FATEM'e uygun sürümü kurulu. Bu dosyaya gerek yok.|The version made for FATEM is installed. You do not need this file.
+Bu dosyayı kullan|Use this file
+Aç ve masaüstüne ekle|Open and add to desktop
+{} kuruluyor|Installing {}
+Uzun sürdü, kurulum penceresini aç|Taking too long, open the installer window
+Kurulum bitti ama açılacak bir program bulunamadı. Kurulum iptal edilmiş olabilir.|The installer finished but no program was found. It may have been cancelled.
+Oyun Merkezi'nde de görünür.|It also appears in the Game Center.
+Dosya bozuk veya eksik inmiş. Yeniden indirmeyi dene.|The file is damaged or incomplete. Try downloading it again.
+Paket kurulamadı. Parolayı ve internet bağlantısını denetle.|The package could not be installed. Check the password and internet connection.
+Henüz Windows programı kurmadın.|You have not installed any Windows programs yet.
+{} kaldırılıyor|Removing {}
+{} zaten kurulu|{} is already installed
+Bulunan: {}|Found: {}
+Programı yeniden kurmayı ya da dosyalarının hepsini aynı klasöre koymayı dene.|Try reinstalling the program or putting all its files in the same folder.
+Bu program FATEM'de çalışmıyor. Eksik parçalar ve farklı Windows ayarları denendi, olmadı.|This program does not work on FATEM. Missing parts and other Windows settings were tried without success.
+{} açılamadı|{} could not be opened
+Başlat menüsünde bulabilirsin.|You can find it in the Start menu.
+Açılmadı, başka bir ayarla deneniyor: {}|It did not open, trying another setting: {}
+Bir pencere açılırsa onayla.|If a window opens, confirm it.
+Eksik parça kuruluyor: {}|Installing a missing part: {}
+Programın yanında olması gereken dosya eksik: {}|A file that belongs to the program is missing: {}
+Ayrıntı: {}|Detail: {}
+Açılıyor...|Opening...
+İndiriliyor|Downloading
+Program listesi alınıyor|Getting the program list
+Diskte yer yok. Windows desteği için en az 4 GB boş yer gerekir.|Not enough disk space. Windows support needs at least 4 GB free.
+Windows desteği indirilemedi. İnternet bağlantısını denetle.|Windows support could not be downloaded. Check the internet connection.
+Windows klasörü hazırlanamadı.|The Windows folder could not be prepared.
+Dosya ekle...|Add file...
+Gelenler klasörü|Received files
+Telefon ve bilgisayar aynı Wi-Fi'de olmalı. Bağlantı yalnızca bu pencere açıkken çalışır. Ortak (kafe, okul) ağlarda kullanma, aktarım şifreli değildir.|Phone and computer must be on the same Wi-Fi. The connection only works while this window is open. Do not use it on shared networks (cafe, school), transfers are not encrypted.
+Ekle|Add
+Dosyaları buraya sürükleyip bırakabilirsin.|You can drag and drop files here.
+Telefon bağlandı|Phone connected
+Dosya gönderip alabilirsin.|You can send and receive files.
+Telefonunla QR kodu okut|Scan the QR code with your phone
+Telefonuna uygulama kurman gerekmez.|No app needed on your phone.
+Telefona gönderilecekler|Files for the phone
+Dosya seç|Choose file
+Telefondan dosya geldi|File received from phone
+Önce Wi-Fi'ye bağlan.|Connect to Wi-Fi first.
+FATEM Link zaten açık|FATEM Link is already open
+Açık olan pencereyi kullan.|Use the window that is open.
+Yazı panoya kopyalandı: {}|Text copied to clipboard: {}
+Telefona gönderildi: {}|Sent to phone: {}
+Telefonda hazır: {}|Ready on the phone: {}
+Telefonunun tarayıcısına üstteki adresi yaz.|Type the address above into your phone's browser.
+Bilgisayarına bağlandın.|You are connected to your computer.
+Bilgisayara gönder|Send to computer
+Foto veya dosya seç|Choose photo or file
+Bağlantı ya da yazı yapıştır|Paste a link or text
+Yazı gönder|Send text
+Gönder|Send
+Bilgisayardan al|Get from computer
+Bilgisayardaki pencereden dosya ekle, burada görünür.|Add files in the window on the computer and they appear here.
+Titreşimi dene|Test vibration
+Kola isim ver|Name controller
+Kaydet|Save
+Bluetooth kuruluyor...|Installing Bluetooth...
+Bluetooth ile bağla|Connect with Bluetooth
+PlayStation: PS ve Create/Share tuşlarına, Xbox: üstteki eşleştirme tuşuna basılı tut.|PlayStation: hold PS and Create/Share. Xbox: hold the pairing button on top.
+Bir kol bağla ve tuşlarına bas|Connect a controller and press its buttons
+Kolunu USB kablosuyla tak, burada kendiliğinden görünür.|Plug in your controller with a USB cable and it appears here.
+Diğer tuş: {}|Other button: {}
+Kol bağlı değil|No controller connected
+Bluetooth kurulamadı. İnternet bağlantısını denetle.|Bluetooth could not be installed. Check the internet connection.
+PlayStation uyumlu, markası bilinmiyor|PlayStation compatible, unknown brand
+Marka: {}|Brand: {}
+Titreşim gönderildi. Hissetmediysen kolun titreşimi olmayabilir.|Vibration sent. If you felt nothing, your controller may not support it.
+Bu kol titreşimi desteklemiyor.|This controller does not support vibration.

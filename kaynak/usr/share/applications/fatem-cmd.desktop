@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Komut İstemi
+Exec=fatem-cmd
+Icon=fatem-cmd
+Categories=System;
+StartupWMClass=fatem-cmd

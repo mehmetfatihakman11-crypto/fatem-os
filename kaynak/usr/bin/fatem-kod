@@ -27,6 +27,6 @@ def doldur():
     for n, p in katalog.K.items():
         if not p.get('kod'): continue
         q = katalog.kurulu(p); m = p.get('masa'); x = Gtk.Box(spacing=10, border_width=8); x.add(Gtk.Image(icon_name=p['simge'], pixel_size=40)); z = Gtk.Box(orientation=1, valign=3); l = Gtk.Label(xalign=0, ellipsize=3); l.set_markup('<b>' + GLib.markup_escape_text(tr_(p['ad'])) + '</b>'); z.add(l); z.add(Gtk.Label(label=tr_(p['bilgi']), xalign=0, wrap=True, max_width_chars=24, lines=3, ellipsize=3)); x.pack_start(z, True, True, 0)
-        o = Gtk.Button(label=(tr_('Aç') if m else tr_('Kurulu')) if q else tr_('İndir'), valign=3, sensitive=bool(m) or not q); o.connect('clicked', lambda _, q=q, m=m, n=n: ortak.calistir(['gtk-launch', m] if q else ['fatem-cmd', 'indir', n])); x.pack_end(o, False, False, 0); r = Gtk.Frame(); r.add(x); f.add(r)
+        o = Gtk.Button(label=(tr_('Aç') if m else tr_('Kurulu')) if q else tr_('İndir'), valign=3, sensitive=bool(m) or not q); o.connect('clicked', lambda _, q=q, m=m, n=n: ortak.calistir(['fatem-ac', m] if q else ['fatem-cmd', 'indir', n])); x.pack_end(o, False, False, 0); r = Gtk.Frame(); r.add(x); f.add(r)
     f.show_all(); return False
 w.connect('focus-in-event', lambda *_: GLib.idle_add(doldur) and False); doldur(); w.show_all(); Gtk.main()

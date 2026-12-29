@@ -11,7 +11,7 @@ K = {
  'blender': dict(ad='Blender', tur='apt', paket='blender', masa='blender.desktop', simge='applications-graphics', bilgi='3D modelleme'),
  'obs':     dict(ad='OBS Studio', tur='apt', paket='obs-studio', masa='com.obsproject.Studio.desktop', simge='camera-video', bilgi='Ekran kaydı ve yayın'),
  'audacity':dict(ad='Audacity', tur='apt', paket='audacity', masa='audacity.desktop', simge='audio-x-generic', bilgi='Ses düzenleme'),
- 'wine':    dict(ad='Wine', tur='apt', paket='wine', masa='', simge='application-x-ms-dos-executable', bilgi='Bazı Windows .exe programlarını açar', oneri=True),
+ 'wine':    dict(ad='Windows desteği', tur='apt', paket='wine wine64 wine32:i386 winetricks cabextract icoutils libgl1:i386 libgl1-mesa-dri:i386 libvulkan1:i386 mesa-vulkan-drivers mesa-vulkan-drivers:i386 libasound2-plugins:i386', masa='fatem-exe.desktop', simge='fatem-exe', bilgi='.exe ve .msi dosyalarını açar', i386=True),
  '7zip':    dict(ad='7-Zip', tur='apt', paket='7zip', masa='', simge='package-x-generic', bilgi='.7z arşivleri'),
  'python':  dict(kod=True, ad='Python IDLE', tur='apt', paket='idle', masa='idle.desktop', simge='text-x-python', bilgi='Python kodlama'),
  'git':     dict(kod=True, ad='Git', tur='apt', paket='git', masa='', simge='applications-development', bilgi='Sürüm denetimi'),

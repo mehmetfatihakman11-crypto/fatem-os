@@ -1,0 +1,85 @@
+#!/usr/bin/python3
+# FATEM Oyun Kolları: bağlı kollar, pil, isim, tuş ve titreşim testi, Bluetooth
+import gi, sys, os, threading, math, glob, subprocess, shutil
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, GLib, Pango, PangoCairo
+import ortak, kol
+from dil import tr_
+GLib.set_prgname('fatem-kol')
+w = Gtk.Window(title=tr_('Oyun Kolları'), icon_name='fatem-kol'); w.set_default_size(720, 560); w.set_position(1); w.connect('destroy', Gtk.main_quit); ana = Gtk.Box(orientation=1); w.add(ana)
+u = Gtk.Box(spacing=14, border_width=14); u.get_style_context().add_class('yan'); u.add(Gtk.Image(icon_name='fatem-kol', pixel_size=56)); bas = Gtk.Label(xalign=0, wrap=True); u.pack_start(bas, True, True, 0); ana.pack_start(u, False, False, 0)
+sec = Gtk.ComboBoxText(margin_start=14, margin_end=14, margin_top=10, no_show_all=True); ana.pack_start(sec, False, False, 0); al = Gtk.DrawingArea(); ana.pack_start(al, True, True, 0); alt = Gtk.Box(spacing=8, border_width=12); ana.pack_end(alt, False, False, 0)
+S = dict(l=[], o=None, k=None, basildi=set(), mesaj='')
+def isim(k): return ortak.oku().get('kollar', {}).get(k['kimlik']) or (tr_('{} kolu').format(k['ad']) if k['ad'] else tr_('Oyun kolu'))
+def baslik():
+    k = S['k']
+    if not k: bas.set_markup('<span size="x-large" weight="bold">' + tr_('Kol bağlı değil') + '</span>\n' + GLib.markup_escape_text(tr_('Kolunu USB kablosuyla tak, burada kendiliğinden görünür.'))); return
+    a = ' · '.join(x for x in ((tr_('Marka: {}').format(k['marka']) if k['marka'] else tr_('PlayStation uyumlu, markası bilinmiyor') if k['uyumlu'] else tr_('Markası bilinmiyor')), k['model'], tr_('Kablosuz') if k['kablosuz'] else 'USB', (tr_('Pil %{}').format(k['pil']) + (' ⚡' if k['sarj'] else '')) if k['pil'] is not None else '') if x)
+    bas.set_markup(f'<span size="x-large" weight="bold">{GLib.markup_escape_text(isim(k))}</span>\n{GLib.markup_escape_text(a)}')
+def ciz(_, c):
+    W, H = al.get_allocated_width(), al.get_allocated_height(); c.set_source_rgb(.06, .08, .13); c.paint(); o = S['o']; k = S['k']
+    def yaz(m, x, y, f='Open Sans Bold 13', r=(1, 1, 1)): l = al.create_pango_layout(m); l.set_font_description(Pango.FontDescription(f)); a, b = l.get_pixel_size(); c.move_to(x-a/2, y-b/2); c.set_source_rgb(*r); PangoCairo.show_layout(c, l); c.new_path()
+    if not o: yaz(tr_('Bir kol bağla ve tuşlarına bas'), W/2, H/2, 'Open Sans 13', (.6, .7, .85)); return
+    olc = min(W/680, H/350); c.translate(W/2, H/2-6); c.scale(olc, olc); durum = {o.dkod[i]: v for i, v in enumerate(o.d)}; ek = {o.ekod[i]: v for i, v in enumerate(o.e)}; D = k['duzen']; tan = lambda kod: durum.get(kod, 0)
+    def daire(x, y, r, on, kod=None, m=None, renk=(.2, .85, 1)):
+        c.arc(x, y, r, 0, 7); c.set_source_rgb(*(renk if on else (.13, .17, .26))); c.fill_preserve(); c.set_source_rgb(*((.4, 1, .6) if kod in S['basildi'] else (.35, .42, .55))); c.set_line_width(2); c.stroke(); m = m or kol.dugme_adi(kod, D); m and yaz(m, x, y, 'Open Sans Bold 11' if len(m) < 3 else 'Open Sans 8', (0, 0, 0) if on else (1, 1, 1))
+    c.save(); c.scale(1, .62); c.arc(0, 0, 285, 0, 7); c.restore(); c.set_source_rgb(.09, .12, .19); c.fill()
+    for kod, x, y in ((0x130, 175, 20), (0x131, 211, -16), (0x133, 175, -52) if D != 'xbox' else (0x133, 139, -16), (0x134, 139, -16) if D != 'xbox' else (0x134, 175, -52)): daire(x, y, 18, tan(kod), kod)
+    hx, hy = ek.get(16, 0), ek.get(17, 0)
+    for x, y, on, m in ((-211, -16, hx < -.5 or tan(0x222), '◀'), (-139, -16, hx > .5 or tan(0x223), '▶'), (-175, -52, hy < -.5 or tan(0x220), '▲'), (-175, 20, hy > .5 or tan(0x221), '▼')): daire(x, y, 16, on, None, m)
+    for kod, x in ((0x13a, -62), (0x13c, 0), (0x13b, 62)): daire(x, -46, 15, tan(kod), kod)
+    sag = (3, 4) if 3 in ek and 4 in ek else (2, 5)
+    for ax, ay, x, kod in ((0, 1, -78, 0x13d), (*sag, 78, 0x13e)):
+        c.arc(x, 62, 38, 0, 7); c.set_source_rgb(.04, .05, .09); c.fill_preserve(); c.set_source_rgb(.35, .42, .55); c.set_line_width(2); c.stroke(); daire(x+ek.get(ax, 0)*22, 62+ek.get(ay, 0)*22, 17, tan(kod), kod)
+    tet = {0x138: ek.get(2, -1) if sag == (3, 4) else ek.get(10, -1), 0x139: ek.get(5, -1) if sag == (3, 4) else ek.get(9, -1)}
+    for kod, x in ((0x136, -175), (0x137, 175)): c.rectangle(x-44, -118, 88, 20); c.set_source_rgb(*((.2, .85, 1) if tan(kod) else (.13, .17, .26))); c.fill(); yaz(kol.dugme_adi(kod, D), x, -108, 'Open Sans Bold 9')
+    for kod, x in ((0x138, -175), (0x139, 175)): v = max(tan(kod), (tet[kod]+1)/2); c.rectangle(x-44, -146, 88, 22); c.set_source_rgb(.13, .17, .26); c.fill(); c.rectangle(x-44, -146, 88*v, 22); c.set_source_rgb(1, .3, .55); c.fill(); yaz(kol.dugme_adi(kod, D), x, -135, 'Open Sans Bold 9')
+    diger = [str(o.dkod[i]-0x100) for i, v in enumerate(o.d) if v and not kol.dugme_adi(o.dkod[i], D) and not 0x220 <= o.dkod[i] <= 0x223]
+    if diger: yaz(tr_('Diğer tuş: {}').format(', '.join(diger)), 0, 148, 'Open Sans 10', (.4, 1, .6))
+    elif S['mesaj']: yaz(S['mesaj'], 0, 148, 'Open Sans 10', (.8, .9, 1))
+al.connect('draw', ciz)
+def oku():
+    if S['o']:
+        try:
+            if S['o'].al(): S['basildi'] |= {S['o'].dkod[i] for i, v in enumerate(S['o'].d) if v}; al.queue_draw()
+        except OSError: birak(); bak()
+    return True
+def birak():
+    if S['o']:
+        try: S['o'].kapat()
+        except OSError: pass
+    S.update(o=None, k=None, basildi=set(), mesaj=''); al.queue_draw()
+def sec_(*_):
+    i = sec.get_active(); birak()
+    if 0 <= i < len(S['l']):
+        try: S['o'] = kol.Oku(S['l'][i]['js']); S['k'] = S['l'][i]
+        except OSError: S['mesaj'] = ''
+    baslik(); [b.set_sensitive(bool(S['k'])) for b in (bt, bi)]
+def bak():
+    l = kol.kollar()
+    if [(x['js'], x['kimlik']) for x in l] != [(x['js'], x['kimlik']) for x in S['l']] or bool(l) != bool(S['k']):
+        S['l'] = l; sec.handler_block(hs); sec.remove_all(); [sec.append_text(isim(x)) for x in l]; sec.set_active(0 if l else -1); sec.handler_unblock(hs); sec.set_visible(len(l) > 1); sec_()
+    elif S['k']: S['k'] = next((x for x in l if x['js'] == S['k']['js']), S['k']); S['l'] = l; baslik()
+    return True
+hs = sec.connect('changed', sec_)
+def titre():
+    js = S['k']['js']
+    def f(): r = kol.titret(js); GLib.idle_add(lambda: (S.update(mesaj=tr_('Titreşim gönderildi. Hissetmediysen kolun titreşimi olmayabilir.') if r else tr_('Bu kol titreşimi desteklemiyor.')), al.queue_draw()) and False)
+    threading.Thread(target=f, daemon=True).start()
+def adla():
+    k = S['k']; d = Gtk.Dialog(title=tr_('Kola isim ver'), transient_for=w, modal=True); d.add_buttons(tr_('Kaydet'), 1, tr_('Vazgeç'), 0); d.set_default_response(1); e = Gtk.Entry(text=isim(k), max_length=30, activates_default=True, margin=14); d.get_content_area().add(e); d.show_all(); r = d.run(); t = e.get_text().strip(); d.destroy()
+    if r == 1: m = {**ortak.oku().get('kollar', {})}; m[k['kimlik']] = t; t or m.pop(k['kimlik']); ortak.yaz(kollar=m); baslik()
+def D(m, f): b = Gtk.Button(label=m); b.connect('clicked', lambda _: f()); alt.pack_start(b, False, False, 0); return b
+bt = D(tr_('Titreşimi dene'), titre); bi = D(tr_('Kola isim ver'), adla)
+# ---- Bluetooth: sürücüler ve eşleştirme penceresi yalnızca istenirse kurulur
+def bt_var(): return bool(glob.glob('/sys/class/bluetooth/hci*')) or any(kol._s(p) == 'e0' for p in glob.glob('/sys/bus/usb/devices/*/bDeviceClass'))
+def bluetooth():
+    if shutil.which('blueman-manager') and glob.glob('/sys/class/bluetooth/hci*'): ortak.calistir(['blueman-manager']); return
+    bb.set_sensitive(False); bb.set_label(tr_('Bluetooth kuruluyor...'))
+    def f():
+        r = ortak.yetki('bluetooth')[0]
+        def g(): bb.set_sensitive(True); bb.set_label(tr_('Bluetooth ile bağla')); S.update(mesaj=tr_('Bluetooth kurulamadı. İnternet bağlantısını denetle.') if r else ''); al.queue_draw(); r or ortak.calistir(['blueman-manager']); return False
+        GLib.idle_add(g)
+    threading.Thread(target=f, daemon=True).start()
+if bt_var() or '--bluetooth' in sys.argv: bb = D(tr_('Bluetooth ile bağla'), bluetooth); bb.set_tooltip_text(tr_('PlayStation: PS ve Create/Share tuşlarına, Xbox: üstteki eşleştirme tuşuna basılı tut.'))
+w.show_all(); bak(); baslik(); GLib.timeout_add(1500, bak); GLib.timeout_add(16, oku); Gtk.main()

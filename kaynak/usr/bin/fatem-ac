@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+# fatem-ac program.desktop : programı Başlat menüsündeki gibi aç
+import sys
+from gi.repository import Gio, GLib
+a = sys.argv[1]; a = a if a.endswith('.desktop') else a + '.desktop'
+try: Gio.DesktopAppInfo.new(a).launch([], None)
+except (TypeError, GLib.Error) as e: sys.exit(str(e))

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Yılan
+Exec=fatem-yilan
+Icon=fatem-yilan
+Categories=Game;
+StartupWMClass=fatem-yilan
+

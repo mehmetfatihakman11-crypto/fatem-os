@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Oyun Merkezi
+Exec=fatem-oyun
+Icon=fatem-oyun
+Categories=Game;
+StartupWMClass=fatem-oyun

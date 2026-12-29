@@ -86,7 +86,7 @@ def c_indir(s):
         print('Geri yükleme noktası oluşturuluyor...'); ok = kos(YET + (['katalog', n] if n in katalog.K else ['kur', n])) == 0
         if ok:
             masaya(p['masa']); print(f"\n{p['ad']} kuruldu." + (' Masaüstüne kısayol eklendi.' if p['masa'] and os.path.exists('/usr/share/applications/' + p['masa']) else ''))
-            if n == 'wine': print('Artık .exe dosyalarını çift tıklayarak açmayı deneyebilirsin.')
+            if n == 'wine': print('Artık .exe dosyalarını çift tıklayarak açabilirsin.')
         else: hata(f"\n{p['ad']} kurulamadı.")
 def c_kaldir(s):
     a, _ = ayir(s)
@@ -333,7 +333,7 @@ def isle(l):
     p = yol(k)
     if os.path.isfile(p) and p.lower().endswith(('.bat', '.cmd')): return bat(p)
     if os.path.isfile(p) and p.lower().endswith('.exe'):
-        return kos(['wine', p, *arg(a)]) if shutil.which('wine') else hata('.exe çalıştırmak için önce:  indir wine')
+        return kos(['wine', p, *arg(a)]) if shutil.which('wine') and a else kos(['fatem-exe', p])
     if os.path.isfile(p) and os.access(p, os.X_OK) and ('/' in k or '\\' in k): return kos([p, *arg(a)])
     if shutil.which(k) or k in ('bash', 'export', 'for', 'if', 'while'): return kos(ham)
     if os.path.isfile(os.path.join(os.getcwd(), k)) or os.path.isfile(p): return c_start(l)

@@ -148,7 +148,7 @@ def a_saat_duzelt(a):
     saat_iyi()
     kos('timedatectl', 'set-ntp', 'true')
 # ---- FATEM Kalkan ve gizlilik
-PARCA = {'saglik': 'smartmontools', 'izin': 'apparmor', 'saat': 'util-linux-extra', 'kalkan': 'clamav clamav-freshclam', 'duvar': 'nftables', 'kamera': 'gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-pulseaudio'}
+PARCA = {'link': 'qrencode', 'saglik': 'smartmontools', 'izin': 'apparmor', 'saat': 'util-linux-extra', 'kalkan': 'clamav clamav-freshclam', 'duvar': 'nftables', 'kamera': 'gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-pulseaudio'}
 def a_parca(a):
     if not a or not all(x in PARCA for x in a): cik('Parça yok')
     y = yuklu(); p = [q for x in a for q in PARCA[x].split() if q not in y]
@@ -159,6 +159,35 @@ def a_parca(a):
         if 'smartmontools' in p: kos('systemctl', 'disable', '--now', 'smartmontools', 'smartd', stderr=subprocess.DEVNULL)
         if 'clamav-freshclam' in p: kos('systemctl', 'disable', '--now', 'clamav-freshclam', stderr=subprocess.DEVNULL)
         if r: cik('Parçalar indirilemedi. İnternet bağlantısını denetle.')
+WINE = 'wine wine64 wine32:i386 winetricks cabextract icoutils libgl1:i386 libgl1-mesa-dri:i386 libvulkan1:i386 mesa-vulkan-drivers mesa-vulkan-drivers:i386 libasound2-plugins:i386'
+def a_wine(a):            # Windows programları desteği (64 ve 32 bit); ilerleme YUZDE satırlarıyla
+    if shutil.disk_usage('/').free < 4 << 30: cik('Diskte yer yok. Windows desteği için en az 4 GB boş yer gerekir.')
+    adim(1, 'Program listesi alınıyor')
+    for k in (('dpkg', '--configure', '-a'), ('apt-get', '-y', '-qq', '-o', 'DPkg::Lock::Timeout=600', '-f', 'install')): kos(*k, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)      # yarıda kalan kurulum varsa (elektrik kesilmesi gibi) önce onu tamamla
+    if 'i386' not in cikti('dpkg', '--print-foreign-architectures').split(): kos('dpkg', '--add-architecture', 'i386')
+    if not glob.glob('/var/lib/apt/lists/*binary-i386_Packages*'): a_saat_duzelt_sessiz(); apt('update', '-qq')
+    else: liste()
+    nokta('Wine öncesi', True); o, y = os.pipe()
+    q = subprocess.Popen(['apt-get', '-y', '-qq', '--no-install-recommends', '-o', f'APT::Status-Fd={y}', '-o', 'Dpkg::Options::=--force-confold', '-o', 'DPkg::Lock::Timeout=600', '-o', 'Acquire::Retries=3', '-o', 'Acquire::http::Timeout=25', 'install', *WINE.split()], env=ORT, pass_fds=(y,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); os.close(y); son = 0
+    for s in os.fdopen(o, errors='replace'):
+        p = s.split(':')
+        try: v = float(p[2])
+        except (IndexError, ValueError): continue
+        n = int(3 + v*.5) if p[0] == 'dlstatus' else int(53 + v*.45) if p[0] == 'pmstatus' else 0
+        if n > son: son = n; adim(n, 'İndiriliyor' if p[0] == 'dlstatus' else 'Kuruluyor')
+    if q.wait(): cik('Windows desteği indirilemedi. İnternet bağlantısını denetle.')
+    adim(100, 'Hazır')
+def a_bluetooth(a):       # kablosuz kollar: eşleştirme programı ve ISO'da yer kazanmak için çıkarılmış sürücüler
+    liste(); s = os.uname().release; p = ['bluez', 'blueman']; ek = []
+    if not glob.glob(f'/lib/modules/{s}/kernel/drivers/bluetooth/btusb.ko*'): ek = ['linux-modules-' + s, 'linux-modules-extra-' + s]
+    if ek and apt('install', '--reinstall', '--no-install-recommends', *ek): cik('Sürücüler indirilemedi')
+    if apt('install', '--no-install-recommends', *p): cik('Bluetooth kurulamadı')
+    kos('depmod', '-a'); kos('udevadm', 'trigger', '--subsystem-match=usb', '--action=add'); kos('modprobe', 'btusb'); kos('systemctl', 'enable', '--now', 'bluetooth')
+LINK = 'ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 8777 accept comment "fatem-link"'
+def a_link(a):            # FATEM Link açıkken yalnızca yerel ağdan 8777 kapısı
+    o = cikti('nft', '-a', 'list', 'chain', 'inet', 'fatem', 'giris')
+    for h in re.findall(r'fatem-link.*# handle (\d+)', o): kos('nft', 'delete', 'rule', 'inet', 'fatem', 'giris', 'handle', h)
+    if ackapa(a) and 'chain giris' in o and subprocess.run(['nft', '-f', '-'], input='insert rule inet fatem giris ' + LINK, env=ORT, text=True).returncode: cik('Güvenlik duvarı açılamadı')
 def a_kalkan_yenile(a):
     if not os.path.exists('/usr/bin/freshclam'): cik('FATEM Kalkan kurulu değil')
     a_saat_duzelt_sessiz(); kos('systemctl', 'stop', 'clamav-freshclam', stderr=subprocess.DEVNULL); r = kos('nice', '-n', '10', 'freshclam', '--stdout')

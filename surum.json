@@ -1,23 +1,27 @@
 {
- "surum": "1.6",
- "url": "https://raw.githubusercontent.com/mehmetfatihakman11-crypto/fatem-os/main/indir/FATEM-Guncelleme-1.6.run",
- "sha256": "97a36beea825f7bd8d9137f4666c59e24e834498c757b7ebb3ca07c2b60f35a5",
+ "surum": "1.7",
+ "url": "https://raw.githubusercontent.com/mehmetfatihakman11-crypto/fatem-os/main/indir/FATEM-Guncelleme-1.7.run",
+ "sha256": "87720415286a92bc58925ddb7007deca1d6101572664baac9247473c5bacd7fe",
  "notlar": {
   "tr": [
-   "FATEM BIOS artık FATEM SETTINGS: fareyle kullanılan yepyeni ekran, canlı göstergeler",
-   "Donanım testi: RAM, disk, ekran, klavye ve hoparlör",
-   "Disk sağlığı ve saat pili uyarıları",
-   "Kurtarma: geri yükleme noktası, dosyaları USB'ye kurtarma, unutulan parolayı sıfırlama",
-   "Gaming Mode'da başlama, hızlı açılış, karşılama rengi ve açılış sesi seçimi",
-   "Açmak için: Denetim Masası > Sistem > FATEM SETTINGS"
+   ".exe ve .msi dosyaları: çift tıkla, FATEM senin yerine kursun. Virüs taraması, eksik parçalar ve simge onda",
+   "İndirilen ya da USB'deki kurulumu kendisi fark eder ve sorar",
+   "Oyun kolları: bağlanınca markasını yazar, tuş ve titreşim testi, kola isim verme",
+   "Oyun Merkezi: Steam ve Windows oyunların tek yerde",
+   "FATEM Link: QR kodu okut, telefonla bilgisayar arasında dosya ve yazı aktar",
+   "Canlı duvar kâğıdı: kabarcık, kar, yağmur, yıldız, ateş böceği",
+   "Pano geçmişi: Win + V ile son kopyaladıkların",
+   "FATEM Update: \"Güncellemeleri denetle\" tuşu ve internet uyarısı"
   ],
   "en": [
-   "FATEM BIOS is now FATEM SETTINGS: a brand new screen with mouse support and live gauges",
-   "Hardware tests: RAM, disk, screen, keyboard and speakers",
-   "Disk health and clock battery warnings",
-   "Recovery: restore points, rescuing files to USB, resetting a forgotten password",
-   "Start in Gaming Mode, fast startup, welcome color and startup sound choice",
-   "To open it: Control Panel > System > FATEM SETTINGS"
+   ".exe and .msi files: double-click and FATEM installs them for you, including virus scan, missing parts and icon",
+   "Notices installers you download or have on a USB drive, and asks",
+   "Game controllers: shows the brand when connected, button and vibration test, custom names",
+   "Game Center: your Steam and Windows games in one place",
+   "FATEM Link: scan the QR code to move files and text between phone and computer",
+   "Live wallpaper: bubbles, snow, rain, stars, fireflies",
+   "Clipboard history: press Win + V for your recent copies",
+   "FATEM Update: a \"Check for updates\" button and a no-internet warning"
   ]
  }
 }

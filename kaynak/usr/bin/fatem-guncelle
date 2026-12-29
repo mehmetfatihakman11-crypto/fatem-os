@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # FATEM Update.  fatem-guncelle [dosya] | --sessiz (yalnızca yeni sürüm varsa haber verir)
-import gi, sys, os, subprocess, threading, json, re, hashlib, tempfile
+import gi, sys, os, subprocess, threading, json, re, hashlib, tempfile, time
 sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib
 import ortak
@@ -22,7 +22,7 @@ def denetle():
     j = json.loads(getir(open('/usr/lib/fatem/kaynak').read().strip())); return j if num(j['surum']) > num(ortak.SURUM) else None
 if '--sessiz' in sys.argv:
     ortak.yetki('saat-duzelt')
-    try: j = denetle()
+    try: j = denetle(); ortak.yaz(son_denetim=int(time.time()))
     except Exception: j = None
     if j: subprocess.run(['fatem-ctl', 'guncelleme ' + j['surum']])
     sys.exit(0)
@@ -67,17 +67,37 @@ def ev():
     temizle(f'FATEM OS {ortak.SURUM}', 'Bu sürümdeki yenilikler')
     try: notlar(open('/usr/lib/fatem/yenilikler' + ('' if KOD == 'tr' else '-en') + '.txt').read().splitlines())
     except OSError: pass
-    m = L('Güncellemeler denetleniyor...'); h = Gtk.Box(); g.pack_start(h, False, False, 0)
+    r = Gtk.Box(spacing=10); g.pack_start(r, False, False, 0); don = Gtk.Spinner(no_show_all=True); r.pack_start(don, False, False, 0); m = Gtk.Label(xalign=0, wrap=True, max_width_chars=58); r.pack_start(m, True, True, 0); h = Gtk.Box(spacing=8); g.pack_start(h, False, False, 0); z = L(''); z.get_style_context().add_class('dim-label'); d = {'is': False, 'ag': False}
+    def zaman():
+        t = ortak.oku().get('son_denetim'); z.set_text('Son denetleme: {}'.format(time.strftime('%d.%m.%Y %H:%M', time.localtime(t))) if t else '')
     def f():
         try: j = denetle(); GLib.idle_add(sonuc, j, None)
         except Exception as e: GLib.idle_add(sonuc, None, e)
+    def bekle(v): d['is'] = v; b.set_sensitive(not v); don.set_visible(v); (don.start if v else don.stop)()
+    def basla(elle=False):
+        if d['is'] or not m.get_toplevel().is_toplevel(): return
+        [c.destroy() for c in h.get_children()]
+        if not ortak.ip()[1]:      # internet yoksa hiç denetleme, uyar
+            m.set_markup('<b>⚠  ' + 'İnternet bağlantısı yok' + '</b>\n' + 'Güncellemeleri denetlemek için internete bağlan.'); D(h, 'Wi-Fi\'ye bağlan' if ortak.kablosuz() else 'Ağ ayarları', lambda: ortak.calistir(['fatem-wifi'] if ortak.kablosuz() else ['fatem-control', 'ag'])); h.show_all()
+            if elle: q = Gtk.MessageDialog(transient_for=w, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK, text='İnternet bağlantısı yok'); q.format_secondary_text('Güncellemeleri denetlemek için internete bağlan.'); q.run(); q.destroy()
+            if not d['ag']: d['ag'] = True; GLib.timeout_add(2500, izle)
+            return
+        m.set_text('Güncellemeler denetleniyor...'); bekle(True); threading.Thread(target=f, daemon=True).start()
+    def izle():               # internet gelince uyarı kalkar, denetleme kendiliğinden başlar
+        if not m.get_parent(): return False
+        if ortak.ip()[1]: d['ag'] = False; basla(); return False
+        return True
     def sonuc(j, e):
-        if e: m.set_text('Güncelleme sunucusuna şu anda ulaşılamıyor.')
-        elif not j: m.set_text('En yeni sürümü kullanıyorsun.')
+        if not m.get_parent(): return False
+        bekle(False)
+        if e: m.set_text('Güncelleme sunucusuna şu anda ulaşılamıyor. Biraz sonra yeniden dene.'); return False
+        ortak.yaz(son_denetim=int(time.time())); zaman()
+        if not j: m.set_text('✔  ' + 'En yeni sürümü kullanıyorsun.')
         else: m.set_markup('<b>' + 'Yeni sürüm var: {}'.format('FATEM OS ' + GLib.markup_escape_text(j['surum'])) + '</b>'); D(h, 'Güncellemeyi indir ve kur', lambda: (temizle('FATEM OS ' + j['surum'], 'Şu anki sürüm: ' + ortak.SURUM), notlar(j.get('notlar', {}).get('tr' if KOD == 'tr' else 'en', [])), kos(ortak.YETKI + ['net-guncelle'], yeniden))); h.show_all()
         return False
-    if ortak.canli(): m.set_text('FATEM OS diske kurulu değil.')
-    else: threading.Thread(target=f, daemon=True).start()
+    b = Gtk.Button(label='Güncellemeleri denetle', valign=3); b.connect('clicked', lambda _: basla(True)); r.pack_end(b, False, False, 0); zaman()
+    if ortak.canli(): m.set_text('FATEM OS diske kurulu değil.'); b.set_sensitive(False)
+    else: GLib.idle_add(lambda: basla() and False)
     k = Gtk.Box(spacing=8); g.pack_end(k, False, False, 0); D(k, 'Dosyadan güncelle...', sec); D(k, 'Programları güncelle', lambda: ortak.calistir(['fatem-cmd', 'guncelle']))
     if os.path.exists('/var/lib/fatem/yedek/son'): D(k, 'Eski sürüme dön', geri)
     w.show_all()

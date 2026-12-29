@@ -61,7 +61,7 @@ def kisisel():
         try: b = Gtk.Button(image=Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 140, 84, True)))
         except GLib.Error: continue
         b.set_tooltip_text(os.path.basename(p)); b.connect('clicked', lambda _, p=p: sec(p)); f.add(b)
-    k.add(f); k.add(L('Kendi resmini kullanmak için Resimler klasörüne koy, burada görünür.')); k.add(L('Cam rengi', True, 'large')); r = Gtk.Box(spacing=8)
+    k.add(f); k.add(L('Kendi resmini kullanmak için Resimler klasörüne koy, burada görünür.')); cz = Gtk.Box(spacing=10); cz.add(L('Canlı duvar kâğıdı')); cc = Gtk.ComboBoxText(); [cc.append(a, b) for a, b in (('', 'Kapalı'), ('kabarcik', 'Kabarcıklar'), ('kar', 'Kar'), ('yagmur', 'Yağmur'), ('yildiz', 'Yıldızlar'), ('atesbocegi', 'Ateş böcekleri'))]; cc.set_active_id(ay.get('canli', '')); cc.connect('changed', lambda c: (ortak.yaz(canli=c.get_active_id()), bildir('ayar'))); cz.add(cc); k.add(cz); k.add(L('Hareketli efekt pilde, oyunda ve tam ekranda kendisi durur.')); k.add(L('Cam rengi', True, 'large')); r = Gtk.Box(spacing=8)
     for n, c in ortak.RENK.items():
         b = Gtk.Button(); b.set_size_request(52, 36); b.set_tooltip_text(n); p = Gtk.CssProvider(); p.load_from_data(('button{background:linear-gradient(to bottom,rgba(255,255,255,.4),rgba(255,255,255,0) 50%%),rgb(%d,%d,%d);}' % tuple(int(x*380) if x*380 < 255 else 255 for x in c)).encode()); b.get_style_context().add_provider(p, 900); b.connect('clicked', lambda _, n=n: (ortak.yaz(renk=n), bildir('ayar'))); r.add(b)
     k.add(r); k.add(L('Bildirimler', True, 'large')); k.add(anahtar('Sağ altta bildirim göster', ortak.oku()['bildirim'], lambda v: (ortak.yaz(bildirim=v), bildir('ayar')))); k.add(L('Saat, takvim ve işlemci araçları için masaüstüne sağ tıkla > Araçlar.')); return k
@@ -82,6 +82,12 @@ def ses():
             GLib.idle_add(lambda: (dl.set_text(''), b.set_sensitive(True)) and False)
         threading.Thread(target=f, daemon=True).start()
     d = Gtk.Button(label='Mikrofonu dene', halign=1); d.connect('clicked', dene); k.add(d); k.add(dl); return k
+def kollar_():
+    import kol
+    k = kutu(); k.add(L('Oyun Kolları', True, 'large')); l = kol.kollar(); ad = ortak.oku().get('kollar', {})
+    for x in l: k.add(tablo([('Kol', ad.get(x['kimlik']) or x['ad'] or 'Oyun kolu'), ('Marka', x['marka'] or 'Bilinmiyor'), ('Bağlantı', 'Kablosuz' if x['kablosuz'] else 'USB'), ('Pil', f"%{x['pil']}" if x['pil'] is not None else '-')]))
+    if not l: k.add(L('Bağlı kol yok. Kolunu USB kablosuyla tak.'))
+    k.add(B('Kolu dene ve ayarla', lambda: calistir(['fatem-kol']))); return k
 def guvenlik():
     k = kutu(); k.add(L('Güvenlik ve Gizlilik', True, 'large')); g = ortak.gizlilik(); v = lambda x: 'Açık' if g.get(x) else 'Kapalı'
     k.add(tablo([('Güvenlik duvarı', v('duvar')), ('İzleyici engeli', v('izleyici')), ('Wi-Fi kimliğini gizleme', v('kimlik'))])); k.add(B('Uygulama izinleri', lambda: calistir(['fatem-kalkan', '--izinler']))); k.add(B('FATEM Kalkan', lambda: calistir(['fatem-kalkan']))); return k
@@ -100,7 +106,7 @@ def tarih():
 def ag():
     k = kutu(); a, i = ortak.ip(); k.add(L('Ağ ve internet', True, 'large')); r = re.search(r'default via (\S+)', cikti('ip route')); k.add(tablo([('Durum', 'Bağlı' if i else 'Bağlı değil'), ('Bağdaştırıcı', a or '-'), ('IP adresi', i or '-'), ('Ağ geçidi', r[1] if r else '-')])); ortak.kablosuz() and k.add(B('Wi-Fi ağları', lambda: calistir(['fatem-wifi']))); k.add(B('Yeniden bağlan', lambda: ortak.yetki('ag'))); k.add(B('Bağlantıyı sına', lambda: calistir(['fatem-cmd', 'ping', 'google.com']))); return k
 def programlar():
-    k = kutu(); k.add(L('Programlar', True, 'large')); k.add(L('Program indirmek ve kaldırmak için FATEM Mağaza\'yı aç.')); k.add(B('FATEM Mağaza', lambda: calistir(['fatem-magaza']))); k.add(B('Kurulu programları güncelle', lambda: calistir(['fatem-cmd', 'guncelle']))); return k
+    k = kutu(); k.add(L('Programlar', True, 'large')); k.add(L('Program indirmek ve kaldırmak için FATEM Mağaza\'yı aç.')); k.add(B('FATEM Mağaza', lambda: calistir(['fatem-magaza']))); k.add(B('Kurulu programları güncelle', lambda: calistir(['fatem-cmd', 'guncelle']))); k.add(Gtk.Separator()); k.add(L('Windows programları', True, 'large')); k.add(L('.exe ve .msi dosyalarına çift tıkla, FATEM gerisini halleder. Hile korumalı oyunlar ve sürücüler çalışmaz.')); k.add(B('Windows programları', lambda: calistir(['fatem-exe']))); return k
 def anahtar(m, v, f): b = Gtk.CheckButton(label=m, active=v); b.connect('toggled', lambda b: f(b.get_active())); return b
 def kullanici():
     k = kutu(); a = ortak.oku(); k.add(L('Kullanıcı', True, 'large')); u = Gtk.Box(spacing=16); im = Gtk.Image(); v = Gtk.Box(orientation=1, spacing=6, valign=3); u.add(im); u.add(v); k.add(u); res = lambda p: im.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 96, 96, True)); res(a['resim']); e = Gtk.Entry(text=a['ad'], max_length=24); r = Gtk.Box(spacing=6); r.add(e); r.add(B('Adı kaydet', lambda: e.get_text().strip() and (ortak.yaz(ad=e.get_text().strip()), bildir('ayar')))); v.add(r)
@@ -165,7 +171,7 @@ def geri_sayfa():
         def f(): k, c = ortak.yetki('nokta-don', r.kimlik); GLib.idle_add(d.set_text, (c.splitlines() or [''])[-1].replace('HATA ', '') if k else 'Geri yüklendi. Bilgisayarı yeniden başlat.')
         import threading; threading.Thread(target=f, daemon=True).start()
     h = Gtk.Box(spacing=8); h.add(B('Yeni nokta oluştur', yeni)); h.add(B('Seçilene dön', don)); k.add(h); k.add(d); doldur(); return k
-S = [('sistem', 'Sistem', 'computer', sistem), ('dil', 'Dil ve Klavye', 'preferences-desktop-locale', dil_sayfa), ('programlar', 'Programlar', 'fatem-magaza', programlar), ('kullanici', 'Kullanıcı', 'user-identity', kullanici), ('kisisel', 'Kişiselleştirme', 'preferences-desktop-wallpaper', kisisel), ('goruntu', 'Görüntü', 'video-display', goruntu), ('ses', 'Ses', 'audio-volume-high', ses), ('ag', 'Ağ', 'network-wired', ag), ('guvenlik', 'Güvenlik ve Gizlilik', 'fatem-kalkan', guvenlik), ('ortak', 'Ortak Klasör', 'folder-remote', ortak_klasor), ('geri', 'Geri Yükleme', 'document-revert', geri_sayfa), ('tarih', 'Tarih ve Saat', 'preferences-system-time', tarih)]
+S = [('sistem', 'Sistem', 'computer', sistem), ('dil', 'Dil ve Klavye', 'preferences-desktop-locale', dil_sayfa), ('programlar', 'Programlar', 'fatem-magaza', programlar), ('kullanici', 'Kullanıcı', 'user-identity', kullanici), ('kisisel', 'Kişiselleştirme', 'preferences-desktop-wallpaper', kisisel), ('goruntu', 'Görüntü', 'video-display', goruntu), ('ses', 'Ses', 'audio-volume-high', ses), ('ag', 'Ağ', 'network-wired', ag), ('kol', 'Oyun Kolları', 'fatem-kol', kollar_), ('guvenlik', 'Güvenlik ve Gizlilik', 'fatem-kalkan', guvenlik), ('ortak', 'Ortak Klasör', 'folder-remote', ortak_klasor), ('geri', 'Geri Yükleme', 'document-revert', geri_sayfa), ('tarih', 'Tarih ve Saat', 'preferences-system-time', tarih)]
 w = Gtk.Window(title='Denetim Masası'); w.set_default_size(860, 660); w.set_position(1); w.set_icon_name('preferences-system'); w.connect('destroy', Gtk.main_quit); h = Gtk.Box(); w.add(h); l = Gtk.ListBox(); l.get_style_context().add_class('yan'); l.set_size_request(200, -1); h.pack_start(l, False, False, 0); g = Gtk.Box(); h.pack_start(g, True, True, 0)
 for _, a, i, _f in S: r = Gtk.Box(spacing=10, border_width=8); m = Gtk.Image.new_from_icon_name(i, 5); m.set_pixel_size(28); r.add(m); r.add(L(a)); l.add(r)
 def sec(_, r):

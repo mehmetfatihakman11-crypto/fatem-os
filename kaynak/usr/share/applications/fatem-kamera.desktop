@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kamera
+Exec=fatem-kamera
+Icon=fatem-kamera
+Categories=AudioVideo;Video;
+StartupWMClass=fatem-kamera

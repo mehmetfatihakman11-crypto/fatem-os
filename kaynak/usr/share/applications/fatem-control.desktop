@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Denetim Masası
+Exec=fatem-control
+Icon=preferences-system
+Categories=Settings;
+StartupWMClass=fatem-control

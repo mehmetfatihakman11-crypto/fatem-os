@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=FATEM Mağaza
+Exec=fatem-magaza
+Icon=fatem-magaza
+Categories=System;
+StartupWMClass=fatem-magaza
