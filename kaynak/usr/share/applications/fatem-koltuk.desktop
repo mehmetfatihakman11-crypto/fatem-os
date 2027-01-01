@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Koltuk Modu
+Comment=Oyunlarını tam ekranda oyun koluyla yönet
+Exec=fatem-koltuk
+Icon=fatem-koltuk
+Categories=Game;
+StartupWMClass=fatem-koltuk

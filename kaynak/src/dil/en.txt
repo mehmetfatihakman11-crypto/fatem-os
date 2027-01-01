@@ -1034,3 +1034,126 @@ PlayStation uyumlu, markası bilinmiyor|PlayStation compatible, unknown brand
 Marka: {}|Brand: {}
 Titreşim gönderildi. Hissetmediysen kolun titreşimi olmayabilir.|Vibration sent. If you felt nothing, your controller may not support it.
 Bu kol titreşimi desteklemiyor.|This controller does not support vibration.
+Kullanıcı ayarları|User settings
+Koltuk Modu|Couch Mode
+Canlı duvar|Live wallpaper
+Hafif Mod|Light Mode
+Bilgisayarının belleği az|Your computer is low on memory
+Hafif Mod efektleri kapatır, programlara daha çok yer bırakır.|Light Mode turns off effects and leaves more room for programs.
+Tüm Programlar  ▸|All Programs  ▸
+Tüm Programlar|All Programs
+Sık kullanılanlar|Frequently used
+Hızlı ayarlar|Quick settings
+Koyu mod|Dark mode
+Ses cihazları|Sound devices
+Windows Dosyalarım|My Windows Files
+Hafif Mod'u aç|Turn on Light Mode
+Gerek yok|No need
+Hız|Speed
+Hafif Mod: efektleri kapat, belleği sıkıştır (eski bilgisayarlar için)|Light Mode: turn off effects, compress memory (for older computers)
+Ses açılıyor|Volume up
+Ses kısılıyor|Volume down
+Masaüstüne dön|Back to desktop
+Ses aç|Volume up
+Ses kıs|Volume down
+Uygulamalar|Apps
+Henüz oyun yok. FATEM Mağaza'dan indirebilirsin.|No games yet. You can download some from the FATEM Store.
+Gez|Move
+Buraya dön|Return here
+{} açılıyor...|Opening {}...
+Nasıl kurulsun|How to install
+Yer ayır|Make room
+Son kontrol|Final check
+Kurulum|Installation
+Bitti|Done
+Diskler denetleniyor|Checking disks
+Windows'un varsa bulunuyor. Hiçbir şey değiştirilmez.|Looking for Windows. Nothing is changed.
+FATEM OS nasıl kurulsun?|How should FATEM OS be installed?
+Seçimini onaylamadan diskte hiçbir şey değişmez.|Nothing changes on the disk until you confirm.
+FATEM'e ne kadar yer verelim?|How much space should FATEM get?
+Programlar ve oyunlar için 40 GB ve üstü rahat olur. Bu yeri sonradan değiştirmek zordur.|40 GB or more is comfortable for programs and games. This is hard to change later.
+FATEM OS kaldırılsın mı?|Remove FATEM OS?
+Birkaç dakika sürer. Bilgisayarı kapatma.|This takes a few minutes. Do not turn off the computer.
+FATEM OS bu bilgisayara zaten kurulu|FATEM OS is already installed on this computer
+Tüm diski sil ve kur|Erase the whole disk and install
+Yeniden tara|Scan again
+Önemli dosyalarımı yedekledim.|I have backed up my important files.
+Bilgisayar prize takılı, işlem bitene kadar kapatmayacağım.|The computer is plugged in and I will not turn it off until this is done.
+FATEM'deki programlar ve dosyalar silinir. Windows ve dosyaları kalır, ayrılan yer geri verilir.|Programs and files in FATEM are deleted. Windows and its files stay, and the space is given back.
+FATEM'deki dosyalarımın silineceğini anladım.|I understand my files in FATEM will be deleted.
+FATEM'i kaldır|Remove FATEM
+FATEM OS kaldırıldı|FATEM OS removed
+FATEM OS hazır|FATEM OS is ready
+Yeniden başlatınca Windows açılır.|Windows starts after you restart.
+FATEM OS'u kaldır|Remove FATEM OS
+Windows'un yanındaki FATEM silinir, yer ve açılış Windows'a geri verilir.|FATEM next to Windows is deleted; the space and startup go back to Windows.
+Diskteki Windows, fotoğraflar ve bütün dosyalar kalıcı olarak silinir.|Windows, photos and every file on the disk are permanently deleted.
+Disk boş görünüyor. FATEM OS bütün diski kullanır.|The disk looks empty. FATEM OS uses the whole disk.
+Boş kalacak|Stays empty
+Bu özellik Beta. Gerçek Windows'larda henüz az denendi. İçinde tek kopya olan önemli dosyalar varsa önce başka bir diske ya da USB'ye yedekle. İşlem sürerken bilgisayarı kapatma.|This feature is in beta and has had little testing with real Windows. If the disk holds the only copy of important files, back them up to another disk or USB first. Do not turn off the computer while it runs.
+Kurulum tamamlanamadı|Installation could not finish
+Kaldırılamadı|Could not be removed
+Başa dön|Start over
+Şimdi yeniden başlat ve ekran kararınca USB belleği çıkar.|Restart now and remove the USB drive when the screen goes dark.
+Yeniden başlatınca FATEM OS diskten açılır. ISO açılırsa VirtualBox'ta Aygıtlar > Optik Sürücüler > diski kaldır.|FATEM OS starts from the disk after you restart. If the ISO starts again, remove it in VirtualBox under Devices > Optical Drives.
+Açılış menüsünden FATEM OS ya da Windows'u seçebilirsin. Menü gelmeden Windows açılırsa bilgisayarının açılış sırasında FATEM'i en üste al.|Choose FATEM OS or Windows in the startup menu. If Windows starts without showing the menu, move FATEM to the top of your computer's boot order.
+Boş alana kur|Install in free space
+Windows ve dosyaların kalır. Bilgisayar açılırken hangisini istediğini seçersin. (Beta)|Windows and your files stay. You choose which one to use at startup. (Beta)
+En az 15 GB, en çok {} GB|At least 15 GB, at most {} GB
+Bu özellik Beta. Önemli dosyalarını önce yedekle.|This feature is in beta. Back up important files first.
+FATEM OS kuruluyor|Installing FATEM OS
+FATEM OS kaldırılıyor|Removing FATEM OS
+Windows'unu açıp denetlemeni öneririz. Sorun sürerse bu ekranın fotoğrafını çek.|We suggest you start Windows and check it. If the problem continues, take a photo of this screen.
+Windows'un yanına kur|Install alongside Windows
+• Windows ilk açılışta diski denetleyebilir, bu normaldir|• Windows may check the disk the first time it starts, which is normal
+FATEM OS bütün diski kullanacak.|FATEM OS will use the whole disk.
+Diskte ayrılmış {} GB boş yer var. Öteki bölümlere dokunulmaz.|The disk has {} GB of unused space. Other partitions are not touched.
+• Açılışta FATEM mi Windows mu diye sorulacak|• Startup will ask whether to use FATEM or Windows
+"{}" bölümünden yer aç|Make room on "{}"
+Windows'un yanına şu an kurulamıyor|Cannot install alongside Windows right now
+• Açılan yere FATEM OS kurulacak|• FATEM OS will be installed in the freed space
+• Diskteki {} GB boş yere FATEM OS kurulacak|• FATEM OS will be installed in {} GB of unused space
+• {} bölümü {} GB küçülecek|• The {} partition will shrink by {} GB
+Oyun|Game
+Win tuşu Başlat menüsünü, Win + Q hızlı ayarları açar.|The Win key opens the Start menu and Win + Q opens quick settings.
+.exe dosyasına çift tıkla, FATEM senin yerine kursun.|Double-click an .exe file and FATEM installs it for you.
+Oyun kolunu tak ve Koltuk Modu'nu dene.|Plug in a game controller and try Couch Mode.
+FATEM Link ile telefonundan fotoğraf aktarabilirsin.|Use FATEM Link to move photos from your phone.
+Win + V son kopyaladıklarını gösterir.|Win + V shows what you copied recently.
+Windows diski BitLocker ile şifreli. Windows'ta Ayarlar > Gizlilik ve güvenlik > Cihaz şifrelemesi bölümünden kapat, bitmesini bekle, sonra yeniden dene.|The Windows disk is encrypted with BitLocker. In Windows, turn it off under Settings > Privacy & security > Device encryption, wait until it finishes, then try again.
+Windows tam kapanmamış (hızlı başlatma açık). Windows'u aç, Shift tuşunu basılı tutarak Kapat'a bas, sonra USB'den yeniden başlat.|Windows did not shut down fully (fast startup is on). Start Windows, hold Shift while you click Shut down, then start from the USB again.
+Windows diskinde düzeltilmesi gereken hatalar var. Windows'ta diski denetlet (chkdsk), bilgisayarı tam kapat ve yeniden dene.|The Windows disk has errors. Check it in Windows (chkdsk), shut down fully and try again.
+Diskte bozuk sektörler var. Bu diski küçültmek tehlikeli, önce dosyalarını yedekle.|The disk has bad sectors. Resizing it is dangerous; back up your files first.
+Windows diskinde yeterli boş yer yok. En az 25 GB boşalt ve yeniden dene.|There is not enough free space on the Windows disk. Free up at least 25 GB and try again.
+Bu eski tip diskte en fazla 4 ana bölüm olabilir ve hepsi dolu. Dosyaların tehlikeye girmesin diye kurulum durduruldu.|This older disk type allows 4 main partitions and all are in use. Setup stopped to keep your files safe.
+Windows UEFI kipinde kurulu ama USB eski (Legacy) kipte açılmış. Açılış menüsünden USB'nin "UEFI" yazan satırını seç.|Windows uses UEFI but the USB started in Legacy mode. In the boot menu choose the USB entry that says "UEFI".
+Windows eski (Legacy) kipte kurulu ama USB UEFI kipinde açılmış. Açılış menüsünden USB'nin "UEFI" yazmayan satırını seç.|Windows uses Legacy mode but the USB started in UEFI mode. In the boot menu choose the USB entry without "UEFI".
+Secure Boot açık. Bilgisayarının BIOS ayarından kapatman gerekir.|Secure Boot is on. Turn it off in your computer's BIOS settings.
+Bilgisayar pille çalışıyor. Prize tak ve yeniden dene, çünkü küçültme sırasında elektrik giderse dosyalar bozulabilir.|The computer is on battery. Plug it in and try again, because losing power while resizing can damage files.
+Windows'un açılış dosyası bu diskte bulunamadı. Windows'u bozmamak için kurulum durduruldu.|The Windows startup file was not found on this disk. Setup stopped so Windows is not damaged.
+Windows'un açılış bölümü bulunamadı.|The Windows startup partition was not found.
+Diskin başında açılış menüsü için yer yok.|There is no room at the start of the disk for the startup menu.
+Bu disk şu anda kullanılıyor. Açık dosya pencerelerini kapat ve yeniden dene.|This disk is in use. Close open file windows and try again.
+Bu disk yan yana kuruluma uygun değil.|This disk is not suitable for installing alongside.
+Bu FATEM buradan kaldırılamaz|This FATEM cannot be removed from here
+Bu diske yan yana kurulamaz|Cannot install alongside on this disk
+Bölüm tablosu beklenenden farklı. Windows'u açıp diski denetle|The partition table is not as expected. Start Windows and check the disk
+Bölüm tablosu değiştirilemedi. Eski hâline getirildi|The partition table could not be changed. It was put back as it was
+Bölüm tablosu okunamadı|The partition table could not be read
+Disk denetleniyor|Checking the disk
+FATEM bölümü oluşturulamadı. Windows etkilenmedi|The FATEM partition could not be created. Windows was not affected
+FATEM bölümü oluşturuluyor|Creating the FATEM partition
+FATEM denetleniyor|Checking FATEM
+FATEM kaldırıldı|FATEM removed
+FATEM siliniyor|Deleting FATEM
+Seçilen alan uygun değil|The chosen size is not suitable
+Windows açılış yedeği bulunamadı. Hiçbir şey silinmedi|The Windows startup backup was not found. Nothing was deleted
+Windows açılışı geri getiriliyor|Restoring Windows startup
+Windows bölümü denetleniyor|Checking the Windows partition
+Windows bölümü küçüldü ama denetlenmesi gerekiyor. Windows'u aç, diski denetlemesini bekle|The Windows partition was resized but needs a check. Start Windows and let it check the disk
+Windows bölümü küçültmeye uygun değil. Hiçbir şey değiştirilmedi|The Windows partition cannot be resized. Nothing was changed
+Windows bölümü küçültülemedi. Windows'u açıp diski denetlet, sonra yeniden dene|The Windows partition could not be resized. Check the disk in Windows, then try again
+Windows bölümü küçültülüyor. Bilgisayarı kapatma!|Resizing the Windows partition. Do not turn off the computer!
+Yer Windows'a geri veriliyor|Giving the space back to Windows
+Yer açılıyor|Making room
+FATEM kaldırıldı, Windows çalışır ama boş yer geri verilemedi|FATEM was removed and Windows works, but the free space could not be given back

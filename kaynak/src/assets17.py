@@ -20,3 +20,7 @@ def kol(c):
 for ad,f in (('fatem-link',link),('fatem-exe',exe),('fatem-kol',kol)):
     for b in (16,24,32,48,64,128):
         s=cairo.ImageSurface(cairo.FORMAT_ARGB32,b,b); c=cairo.Context(s); c.scale(b/64,b/64); f(c); d=f'{K}{b}x{b}/apps'; os.makedirs(d,exist_ok=True); s.write_to_png(f'{d}/{ad}.png')
+def koltuk(c):
+    kare(c,'#2b5fc4','#14285c'); c.set_source_rgba(*H('#ffd58a')); yk(c,14,14,36,22,4); c.fill(); c.set_source_rgba(*H('#17305f')); yk(c,17,17,30,16,2); c.fill(); c.set_source_rgb(1,1,1); c.move_to(28.5,20.5); c.line_to(36.5,25); c.line_to(28.5,29.5); c.close_path(); c.fill()
+    c.set_source_rgb(1,1,1); yk(c,12,41,8,11,3.5); c.fill(); yk(c,44,41,8,11,3.5); c.fill(); yk(c,18,40,28,8,3); c.fill(); c.set_source_rgba(1,1,1,.8); c.rectangle(18,47,28,5); c.fill()
+for b in (16,24,32,48,64,128): s=cairo.ImageSurface(cairo.FORMAT_ARGB32,b,b); c=cairo.Context(s); c.scale(b/64,b/64); koltuk(c); s.write_to_png(f'{K}{b}x{b}/apps/fatem-koltuk.png')

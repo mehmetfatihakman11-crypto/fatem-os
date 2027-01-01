@@ -1,39 +1,96 @@
 #!/usr/bin/python3
-# FATEM OS kurulum sihirbazı
+# FATEM OS kurulum ekranı: Windows'un yanına, tüm diske ya da kaldırma
 import gi, sys, subprocess, json, threading
-sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, GLib
+sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
 import ortak
-GLib.set_prgname('fatem-kur')
-w = Gtk.Window(title="FATEM OS'u Diske Kur", icon_name='fatem-kur', resizable=False); w.set_default_size(560, 380); w.set_position(1); k = Gtk.Box(orientation=1, spacing=12, border_width=22); w.add(k); mesgul = [False]
-w.connect('delete-event', lambda *a: mesgul[0]); w.connect('destroy', Gtk.main_quit)
-def L(m): l = Gtk.Label(xalign=0, wrap=True, max_width_chars=62); l.set_markup(m); k.pack_start(l, False, False, 0); return l
-L("<span size='x-large' weight='bold'>FATEM OS'u kur</span>"); acik = L("Kurduktan sonra indirdiğin programlar ve dosyaların bilgisayar kapansa da kalır.")
-if not ortak.canli(): acik.set_text('FATEM OS bu bilgisayara zaten kurulu.')
-c = Gtk.ComboBoxText(); D = []; DOLU = {}; kendi = ortak.cikti('findmnt -no SOURCE /run/live/medium'); sanal = ortak.sanal()
-def icerik(d):
-    r = [(p.get('fstype') or '', p.get('label') or '') for p in d.get('children', [])]; return 'Windows' if any(f in ('ntfs', 'BitLocker') for f, _ in r) else 'dolu' if r or d.get('fstype') else ''
-for d in json.loads(ortak.cikti('lsblk -Jbo NAME,SIZE,MODEL,TYPE,FSTYPE,LABEL') or '{"blockdevices":[]}')['blockdevices']:
-    if d['type'] == 'disk' and int(d['size']) >= 8e9 and not d['name'].startswith(('loop', 'zram')) and not kendi.startswith('/dev/' + d['name']): D.append('/dev/' + d['name']); i = icerik(d); DOLU[D[-1]] = (i, d['name']); c.append_text(f"{(d['model'] or 'Disk').strip()}   {int(d['size'])/1e9:.0f} GB   (/dev/{d['name']})" + {'Windows': '   • Windows', 'dolu': '   • ' + 'İçinde dosyalar var'}.get(i, ''))
-c.set_active(0 if len(D) == 1 else -1); k.pack_start(Gtk.Label(label='Kurulacak disk:', xalign=0), False, False, 0); k.pack_start(c, False, False, 0)
-o = Gtk.CheckButton(label='Bu diskteki her şeyin silineceğini anladım.'); k.pack_start(o, False, False, 0); p = Gtk.ProgressBar(show_text=True, no_show_all=True); k.pack_start(p, False, False, 6); dur = L('' if D else 'Uygun disk bulunamadı. En az 8 GB (20 GB önerilir) bir disk gerekir.')
-b = Gtk.Button(label='Kur', halign=2, sensitive=False); b.set_size_request(130, 32); k.pack_end(b, False, False, 0); o.connect('toggled', lambda o: b.set_sensitive(o.get_active() and c.get_active() >= 0 and ortak.canli()))
-def ilerle(y, m): p.set_fraction(y/100); p.set_text(f'%{y}'); dur.set_text(tr_(m))
-def bitti(h):
+from dil import tr_
+GLib.set_prgname('fatem-kur'); E = GLib.markup_escape_text; mesgul = [False]; D = []; S = {}
+CSS = b'''.sih { background: #101829; } .sih label { color: #e8efff; font: 11pt "Open Sans"; } .sih .bas { font: bold 22pt "Open Sans"; } .sih .ince { color: #a9b8d8; font: 10.5pt "Open Sans"; } .sol { background: #0b1122; } .sol label { color: #7f90b5; font: 11pt "Open Sans"; } .sol label.su { color: #ffffff; font-weight: bold; } .sol label.tamam { color: #6fd39a; }
+.sih button { background: #1d2945; border: 1px solid #2e3d61; border-radius: 10px; color: #e8efff; padding: 9px 22px; box-shadow: none; text-shadow: none; } .sih button:hover { background: #283a63; border-color: #4f94ff; } .sih button:disabled { opacity: .45; } .sih button.ana { background: #3f86ff; border-color: #3f86ff; } .sih button.ana label { color: white; font-weight: bold; } .sih button.ana:hover { background: #5a98ff; } .sih button.sil { background: #b3323c; border-color: #b3323c; }
+.sih button.secim { padding: 16px 18px; border-radius: 14px; } .sih button.secim .ad { font: bold 13pt "Open Sans"; } .sih button.secim:focus { border-color: #ffbb61; } .sih .uyari { background: #3a2c12; border-radius: 10px; padding: 12px 14px; color: #ffdca3; } .sih checkbutton { color: #e8efff; } .sih scale trough { min-height: 8px; border-radius: 5px; background: #2b3b60; border: none; } .sih scale highlight { background: #2b3b60; border: none; } .sih scale slider { min-width: 24px; min-height: 24px; margin: -9px; border-radius: 13px; background: #ffbb61; border: none; box-shadow: none; } .sih check { min-width: 20px; min-height: 20px; margin-right: 8px; border: 2px solid #7f9fdc; border-radius: 6px; background: #1d2945; color: #101829; } .sih check:checked { background: #ffbb61; border-color: #ffbb61; } .sih checkbutton label { font: 11pt "Open Sans"; } .sih progressbar trough, .sih progressbar progress { min-height: 14px; border-radius: 8px; border: none; } .sih progressbar trough { background: #22304f; } .sih progressbar progress { background: linear-gradient(to right, #3f86ff, #7fb6ff); } .sih scrolledwindow, .sih viewport { background: transparent; border: none; }'''
+p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 950)
+w = Gtk.Window(title=tr_("FATEM OS'u kur"), icon_name='fatem-kur'); w.set_default_size(980, min(620, Gdk.Screen.get_default().get_height()-170)); w.set_position(1); w.get_style_context().add_class('sih'); w.connect('delete-event', lambda *a: mesgul[0]); w.connect('destroy', Gtk.main_quit); ana = Gtk.Box(); w.add(ana)
+sol = Gtk.Box(orientation=1, spacing=18, border_width=26); solk = Gtk.EventBox(); solk.add(sol); solk.get_style_context().add_class('sol'); sol.set_size_request(230, -1); ana.pack_start(solk, False, False, 0); sol.pack_start(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size('/usr/share/icons/hicolor/128x128/apps/fatem.png', 84, 84)), False, False, 8)
+AD = [tr_('Nasıl kurulsun'), tr_('Yer ayır'), tr_('Son kontrol'), tr_('Kurulum'), tr_('Bitti')]; AL = [Gtk.Label(xalign=0) for _ in AD]; [sol.pack_start(l, False, False, 0) for l in AL]; g = Gtk.Box(orientation=1, spacing=14, border_width=34); ana.pack_start(g, True, True, 0)
+def sinif(x, *c): [x.get_style_context().add_class(y) for y in c]; return x
+def L(m, *c, k=None): l = Gtk.Label(xalign=0, wrap=True, max_width_chars=70); l.set_markup(m); sinif(l, *c); (k or g).pack_start(l, False, False, 0); return l
+def sayfa(n, b, a=''):
+    for i, (l, m) in enumerate(zip(AL, AD)): l.set_text(('✓  ' if i < n else '●  ' if i == n else '○  ') + m); q = l.get_style_context(); [q.remove_class(x) for x in ('su', 'tamam')]; i <= n and q.add_class('su' if i == n else 'tamam')
+    for c in g.get_children(): c.destroy()
+    L(E(b), 'bas'); a and L(E(a), 'ince')
+def alt(*d):
+    k = Gtk.Box(spacing=10); g.pack_end(k, False, False, 0); r = []
+    for i, (m, f, c) in enumerate(d): b = sinif(Gtk.Button(label=m), *([c] if c else [])); b.connect('clicked', lambda _, f=f: f()); (k.pack_start if i == 0 and len(d) > 1 else k.pack_end)(b, False, False, 0); r.append(b)
+    w.show_all(); return r
+ENGEL = {'bitlocker': 'Windows diski BitLocker ile şifreli. Windows\'ta Ayarlar > Gizlilik ve güvenlik > Cihaz şifrelemesi bölümünden kapat, bitmesini bekle, sonra yeniden dene.',
+ 'uyku': 'Windows tam kapanmamış (hızlı başlatma açık). Windows\'u aç, Shift tuşunu basılı tutarak Kapat\'a bas, sonra USB\'den yeniden başlat.', 'chkdsk': 'Windows diskinde düzeltilmesi gereken hatalar var. Windows\'ta diski denetlet (chkdsk), bilgisayarı tam kapat ve yeniden dene.',
+ 'bozuk': 'Diskte bozuk sektörler var. Bu diski küçültmek tehlikeli, önce dosyalarını yedekle.', 'dolu': 'Windows diskinde yeterli boş yer yok. En az 25 GB boşalt ve yeniden dene.', 'dortbolum': 'Bu eski tip diskte en fazla 4 ana bölüm olabilir ve hepsi dolu. Dosyaların tehlikeye girmesin diye kurulum durduruldu.',
+ 'uefi': 'Windows UEFI kipinde kurulu ama USB eski (Legacy) kipte açılmış. Açılış menüsünden USB\'nin "UEFI" yazan satırını seç.', 'eski': 'Windows eski (Legacy) kipte kurulu ama USB UEFI kipinde açılmış. Açılış menüsünden USB\'nin "UEFI" yazmayan satırını seç.', 'secure': 'Secure Boot açık. Bilgisayarının BIOS ayarından kapatman gerekir.',
+ 'pil': 'Bilgisayar pille çalışıyor. Prize tak ve yeniden dene, çünkü küçültme sırasında elektrik giderse dosyalar bozulabilir.', 'acilis': 'Windows\'un açılış dosyası bu diskte bulunamadı. Windows\'u bozmamak için kurulum durduruldu.', 'esp': 'Windows\'un açılış bölümü bulunamadı.', 'bosluk': 'Diskin başında açılış menüsü için yer yok.', 'bagli': 'Bu disk şu anda kullanılıyor. Açık dosya pencerelerini kapat ve yeniden dene.'}
+def gb(b): return f'{b/1e9:.0f} GB'
+def tara():
+    sayfa(0, tr_('Diskler denetleniyor'), tr_('Windows\'un varsa bulunuyor. Hiçbir şey değiştirilmez.')); b = Gtk.ProgressBar(); g.pack_start(b, False, False, 20); S['tarama'] = True; GLib.timeout_add(120, lambda: S['tarama'] and (b.pulse() or True)); w.show_all()
+    def f():
+        r = subprocess.run(ortak.YETKI + ['yan', 'incele'], capture_output=True, text=True)
+        try: d = json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError): d = None
+        GLib.idle_add(h, d)
+    def h(d): S['tarama'] = False; D[:] = d or []; yol(); return False
+    threading.Thread(target=f, daemon=True).start()
+def kart(k, ad, m, f, s=None):
+    b = sinif(Gtk.Button(), 'secim'); q = Gtk.Box(orientation=1, spacing=4); a = Gtk.Box(spacing=10); l = sinif(Gtk.Label(label=ad, xalign=0), 'ad'); a.pack_start(l, False, False, 0); s and a.pack_end(Gtk.Label(label=s), False, False, 0); q.add(a); l = sinif(Gtk.Label(label=m, xalign=0, wrap=True, max_width_chars=72), 'ince'); q.add(l); b.add(q); b.connect('clicked', lambda _: f()); k.pack_start(b, False, False, 0)
+def yol():
+    sayfa(0, tr_('FATEM OS nasıl kurulsun?'), tr_('Seçimini onaylamadan diskte hiçbir şey değişmez.')); sw = Gtk.ScrolledWindow(hscrollbar_policy=2); k = Gtk.Box(orientation=1, spacing=10); sw.add(k); g.pack_start(sw, True, True, 0)
+    if not D: L(E(tr_('Uygun disk bulunamadı. En az 8 GB (20 GB önerilir) bir disk gerekir.')), k=k)
+    for d in D:
+        a = f"{d['ad']}  {gb(d['boyut'])}"
+        for s in d['secenek']:
+            if s['tur'] == 'bos': kart(k, tr_('Boş alana kur'), tr_('Diskte ayrılmış {} GB boş yer var. Öteki bölümlere dokunulmaz.').format(s['encok']), lambda d=d, s=s: alan(d, s), a)
+            else: kart(k, tr_('Windows\'un yanına kur') if s['win'] else tr_('"{}" bölümünden yer aç').format(s['etiket'] or s['yer']), tr_('Windows ve dosyaların kalır. Bilgisayar açılırken hangisini istediğini seçersin. (Beta)'), lambda d=d, s=s: alan(d, s), a)
+        if d['fatem']: kart(k, tr_('FATEM OS\'u kaldır'), tr_('Windows\'un yanındaki FATEM silinir, yer ve açılış Windows\'a geri verilir.'), lambda d=d: kaldir(d), a)
+        if d['windows'] and d['engel']: L('<b>' + E(tr_('Windows\'un yanına şu an kurulamıyor') + f'  ({a})') + '</b>\n' + E(tr_(ENGEL.get(d['engel'], 'Bu disk yan yana kuruluma uygun değil.'))), 'uyari', k=k)
+        kart(k, tr_('Tüm diski sil ve kur'), tr_('Diskteki Windows, fotoğraflar ve bütün dosyalar kalıcı olarak silinir.') if d['dolu'] else tr_('Disk boş görünüyor. FATEM OS bütün diski kullanır.'), lambda d=d: son(d, None, 0), a)
+    alt((tr_('Yeniden tara'), tara, None), (tr_('Vazgeç'), w.destroy, None))
+def alan(d, s):
+    sayfa(1, tr_('FATEM\'e ne kadar yer verelim?'), tr_('Programlar ve oyunlar için 40 GB ve üstü rahat olur. Bu yeri sonradan değiştirmek zordur.')); top = s['boyut'] if s['tur'] == 'kucult' else s['encok']; a = Gtk.Adjustment(value=min(s['encok'], max(15, s['onerilen'])), lower=15, upper=max(15.01, s['encok']), step_increment=1, page_increment=10)
+    c = Gtk.DrawingArea(); c.set_size_request(-1, 92); g.pack_start(c, False, False, 12); o = Gtk.Scale(adjustment=a, draw_value=False); g.pack_start(o, False, False, 0); L(E(tr_('En az 15 GB, en çok {} GB').format(s['encok'])), 'ince')
+    def ciz(c, x):
+        import math; W, H = c.get_allocated_width(), 62; n = a.get_value(); q = W*n/top; sol_ = tr_('Windows') if s.get('win') else s.get('etiket') or tr_('Boş kalacak')
+        for x0, e, r, m, z in ((0, W-q-4 if top-n > .5 else 0, (.20, .47, .85), sol_, top-n), (W-q if top-n > .5 else 0, q if top-n > .5 else W, (1, .73, .38), 'FATEM OS', n)):
+            if e < 8: continue
+            R = 10; x.new_sub_path(); x.arc(x0+e-R, R, R, -math.pi/2, 0); x.arc(x0+e-R, H-R, R, 0, math.pi/2); x.arc(x0+R, H-R, R, math.pi/2, math.pi); x.arc(x0+R, R, R, math.pi, 1.5*math.pi); x.close_path(); x.set_source_rgb(*r); x.fill(); l = c.create_pango_layout(f'{m}\n{z:.0f} GB'); b = l.get_pixel_size()[0]; x.set_source_rgb(*((1, 1, 1) if x0 == 0 and e != W else (.08, .1, .18)))
+            if b < e-10: from gi.repository import PangoCairo; x.move_to(x0+14, 12); PangoCairo.show_layout(x, l)
+    c.connect('draw', ciz); a.connect('value-changed', lambda _: c.queue_draw()); alt((tr_('Geri'), yol, None), (tr_('İleri'), lambda: son(d, s, int(a.get_value())), 'ana'))
+def son(d, s, n):
+    sayfa(2, tr_('Son kontrol')); ad = f"{d['ad']}  {gb(d['boyut'])}  ({d['disk']})"
+    if s and s['tur'] == 'kucult': L(E(tr_('• {} bölümü {} GB küçülecek').format('Windows' if s['win'] else s['etiket'] or s['yer'], n)) + '\n' + E(tr_('• Açılan yere FATEM OS kurulacak')) + '\n' + E(tr_('• Açılışta FATEM mi Windows mu diye sorulacak')) + '\n' + E(tr_('• Windows ilk açılışta diski denetleyebilir, bu normaldir')) + f'\n\n<b>{E(ad)}</b>'); L(E(tr_('Bu özellik Beta. Gerçek Windows\'larda henüz az denendi. İçinde tek kopya olan önemli dosyalar varsa önce başka bir diske ya da USB\'ye yedekle. İşlem sürerken bilgisayarı kapatma.')), 'uyari'); M = (tr_('Önemli dosyalarımı yedekledim.'), tr_('Bilgisayar prize takılı, işlem bitene kadar kapatmayacağım.'))
+    elif s: L(E(tr_('• Diskteki {} GB boş yere FATEM OS kurulacak').format(n)) + '\n' + E(tr_('• Açılışta FATEM mi Windows mu diye sorulacak')) + f'\n\n<b>{E(ad)}</b>'); L(E(tr_('Bu özellik Beta. Önemli dosyalarını önce yedekle.')), 'uyari'); M = (tr_('Önemli dosyalarımı yedekledim.'),)
+    else: L(f'<b>{E(ad)}</b>'); L(E(tr_('Diskteki Windows, fotoğraflar ve bütün dosyalar kalıcı olarak silinecek. Bu geri alınamaz.') if d['dolu'] else tr_('FATEM OS bütün diski kullanacak.')), 'uyari'); M = (tr_('Bu diskteki her şeyin silineceğini anladım.'),)
+    K = [Gtk.CheckButton(label=m) for m in M]; [g.pack_start(x, False, False, 0) for x in K]
+    _, b = alt((tr_('Geri'), (lambda: alan(d, s)) if s else yol, None), (tr_('Hepsini sil ve kur') if not s and d['dolu'] else tr_('Kur'), lambda: kos(['yan', 'kur', d['disk'], s['tur'], str(s['yer']), str(n)] if s else ['disk-kur', d['disk']], tr_('FATEM OS kuruluyor')), 'sil' if not s and d['dolu'] else 'ana')); b.set_sensitive(False); [x.connect('toggled', lambda _: b.set_sensitive(all(y.get_active() for y in K))) for x in K]
+def kaldir(d):
+    sayfa(2, tr_('FATEM OS kaldırılsın mı?')); L(E(tr_('FATEM\'deki programlar ve dosyalar silinir. Windows ve dosyaları kalır, ayrılan yer geri verilir.')), 'uyari'); x = Gtk.CheckButton(label=tr_('FATEM\'deki dosyalarımın silineceğini anladım.')); g.pack_start(x, False, False, 0); _, b = alt((tr_('Geri'), yol, None), (tr_('FATEM\'i kaldır'), lambda: kos(['yan', 'kaldir', d['fatem']], tr_('FATEM OS kaldırılıyor'), True), 'sil')); b.set_sensitive(False); x.connect('toggled', lambda x: b.set_sensitive(x.get_active()))
+IPUCU = ['Win tuşu Başlat menüsünü, Win + Q hızlı ayarları açar.', '.exe dosyasına çift tıkla, FATEM senin yerine kursun.', 'Oyun kolunu tak ve Koltuk Modu\'nu dene.', 'FATEM Link ile telefonundan fotoğraf aktarabilirsin.', 'Win + V son kopyaladıklarını gösterir.']
+def kos(k, baslik, sil=False):
+    mesgul[0] = True; sayfa(3, baslik, tr_('Birkaç dakika sürer. Bilgisayarı kapatma.')); p = Gtk.ProgressBar(); g.pack_start(p, False, False, 14); m = L(''); g.pack_start(Gtk.Box(), False, False, 20); i = L('', 'ince'); n = [0]; w.show_all()
+    def ip(): mesgul[0] and i.set_text('' if sil else '💡 ' + tr_(IPUCU[n[0] % len(IPUCU)])); n[0] += 1; return mesgul[0]
+    ip(); GLib.timeout_add(9000, ip)
+    def ilerle(y, t): p.set_fraction(y/100); m.set_text(f'%{y}   ' + tr_(t)); return False
+    def f():
+        h = ''; tam = False; q = subprocess.Popen(ortak.YETKI + k, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for s in q.stdout:
+            s = s.strip()
+            if s.startswith('YUZDE'): _, y, t = s.split(' ', 2); tam = y == '100'; GLib.idle_add(ilerle, int(y), t)
+            elif s: h = s
+        q.wait(); GLib.idle_add(bitti, '' if tam and q.returncode == 0 else h or '?', k[0] == 'yan', sil)
+    threading.Thread(target=f, daemon=True).start()
+def bitti(h, yan, sil):
     mesgul[0] = False
-    if h: dur.set_text('Kurulum başarısız: ' + h); return
-    dur.set_markup("<b>Kurulum tamamlandı.</b> Yeniden başlatınca FATEM OS diskten açılır. ISO açılırsa VirtualBox'ta Aygıtlar > Optik Sürücüler > diski kaldır." if sanal else "<b>Kurulum tamamlandı.</b> Şimdi yeniden başlat ve ekran kararınca USB belleği çıkar."); b.set_label('Yeniden başlat'); b.set_sensitive(True); b.disconnect(sid[0]); b.connect('clicked', lambda _: ortak.calistir(ortak.YETKI + ['guc', 'reboot']))
-def is_(d):
-    h = ''; q = subprocess.Popen(ortak.YETKI + ['disk-kur', d], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); tam = False
-    for s in q.stdout:
-        s = s.strip()
-        if s.startswith('YUZDE'): _, y, m = s.split(' ', 2); tam = y == '100'; GLib.idle_add(ilerle, int(y), m)
-        elif s: h = s
-    q.wait(); GLib.idle_add(bitti, '' if tam and q.returncode == 0 else h or 'bilinmeyen hata')
-def onay():
-    if not DOLU[D[c.get_active()]][0]: return True
-    m = Gtk.MessageDialog(transient_for=w, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE, text='Bu disk boş değil!'); m.format_secondary_text(c.get_active_text() + '\n\n' + 'Diskteki Windows, fotoğraflar ve bütün dosyalar kalıcı olarak silinecek. Bu geri alınamaz.'); m.add_buttons('Vazgeç', 0, 'Hepsini sil ve kur', 1); m.set_default_response(0); r = m.run(); m.destroy(); return r == 1
-def basla(_):
-    if not onay(): return
-    mesgul[0] = True; [x.set_sensitive(False) for x in (b, c, o)]; p.show(); threading.Thread(target=is_, args=(D[c.get_active()],), daemon=True).start()
-c.connect('changed', lambda _: o.set_active(False)); sid = [b.connect('clicked', basla)]; w.show_all(); Gtk.main()
+    if h: sayfa(3, tr_('Kurulum tamamlanamadı') if not sil else tr_('Kaldırılamadı')); L(E(tr_(h[5:] if h.startswith('HATA ') else h)), 'uyari'); L(E(tr_('Windows\'unu açıp denetlemeni öneririz. Sorun sürerse bu ekranın fotoğrafını çek.')) if yan else '', 'ince'); alt((tr_('Başa dön'), tara, None), (tr_('Kapat'), w.destroy, None)); return False
+    sayfa(4, tr_('FATEM OS kaldırıldı') if sil else tr_('FATEM OS hazır'), tr_('Yeniden başlatınca Windows açılır.') if sil else tr_('Şimdi yeniden başlat ve ekran kararınca USB belleği çıkar.') if not ortak.sanal() else tr_('Yeniden başlatınca FATEM OS diskten açılır. ISO açılırsa VirtualBox\'ta Aygıtlar > Optik Sürücüler > diski kaldır.'))
+    if yan and not sil: L(E(tr_('Açılış menüsünden FATEM OS ya da Windows\'u seçebilirsin. Menü gelmeden Windows açılırsa bilgisayarının açılış sırasında FATEM\'i en üste al.')))
+    alt((tr_('Kapat'), w.destroy, None), (tr_('Yeniden başlat'), lambda: ortak.calistir(ortak.YETKI + ['guc', 'reboot']), 'ana')); return False
+if ortak.canli(): tara()
+else: sayfa(4, tr_('FATEM OS bu bilgisayara zaten kurulu')); alt((tr_('Kapat'), w.destroy, None))
+w.show_all(); Gtk.main()

@@ -13,6 +13,22 @@ Windows 7 tarzı masaüstüyle gelen ücretsiz bir işletim sistemi. Sanal makin
 
 Gereken / Needs: Windows 64 bit, 8 GB RAM (4 GB makineye ayrılır), 30 GB disk.
 
+## 2.0 Beta (denemek isteyenler için · *for testers*)
+
+> **Beta'dır, ana bilgisayarına kurma.** Windows'un yanına kurma özelliği şimdiye kadar yalnızca sanal makinede ve Windows benzeri deneme disklerinde denendi. **Gerçek Windows'ta ve gerçek bilgisayarda henüz denenmedi.** Denemeden önce önemli dosyalarını başka bir diske yedekle.
+> *This is a beta; do not install it on your main PC. Installing next to Windows has only been tested in a virtual machine with Windows-like test disks, **not with real Windows or on real hardware yet**. Back up first.*
+
+- Yeni **FATEM 2** görünümü (koyu ve açık), yeni Başlat menüsü; klasik görünüm de duruyor · *New look and Start menu; the classic look is still there*
+- **Hızlı ayarlar** (Win + Q) · *Quick settings*
+- **Koltuk Modu:** oyunları oyun koluyla tam ekrandan açma · *Couch Mode: launch games with a gamepad*
+- **Hafif Mod:** eski ve az bellekli bilgisayarlar için · *Light Mode for older PCs*
+- **Windows'un yanına kurma**, diski silmeden; kaldırınca yer Windows'a döner (yalnızca ISO ile) · *Install next to Windows without erasing it (ISO only)*
+
+FATEM kuruluysa: [`FATEM-Guncelleme-2.0-Beta.run`](indir/FATEM-Guncelleme-2.0-Beta.run) dosyasını indir, FATEM Update > "Dosyadan güncelle…" ile seç. Beta kendiliğinden gelmez. Yeni kurulum için ISO, [Sürümler](../../releases) sayfasına "Pre-release" olarak eklenir.
+*Already on FATEM OS? Download the .run file and pick it in FATEM Update. The beta is never offered automatically. The ISO is listed on the Releases page as a pre-release once uploaded.*
+
+Yan yana kurmadan önce Windows'ta BitLocker'ı ve Hızlı Başlatma'yı, BIOS'ta Secure Boot'u kapat. BitLocker kurtarma anahtarını önce kaydet. *Before installing next to Windows, turn off BitLocker (save your recovery key first), Fast Startup and Secure Boot.*
+
 ## VirtualBox zorunlu mu? / Is VirtualBox required?
 
 Hayır. ISO, 64 bit başka sanal makinelerde de açılabilir. *(No. The ISO can also boot in other 64-bit virtual machines.)*

@@ -1,8 +1,6 @@
-.exe and .msi files: double-click and FATEM installs them for you, including virus scan, missing parts and icon
-Notices installers you download or have on a USB drive, and asks
-Game controllers: shows the brand when connected, button and vibration test, custom names
-Game Center: your Steam and Windows games in one place
-FATEM Link: scan the QR code to move files and text between phone and computer
-Live wallpaper: bubbles, snow, rain, stars, fireflies
-Clipboard history: press Win + V for your recent copies
-FATEM Update: a "Check for updates" button and a no-internet warning
+New FATEM 2 look: dark and light themes, new Start menu (Control Panel > Personalization)
+Quick settings: press Win + Q for sound, brightness, dark mode and more
+Couch Mode: run your games full screen with a controller
+Light Mode: turns off effects and compresses memory on older computers
+New install screen (with the ISO)
+Install alongside Windows, beta (with the ISO): without erasing the disk, choose at startup

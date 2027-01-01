@@ -1,0 +1,136 @@
+#!/usr/bin/python3
+# FATEM Koltuk Modu: oyunlar ve uygulamalar tam ekranda, oyun koluyla (ya da ok tuşlarıyla) yönetilir
+import gi, sys, os, time, math, subprocess, threading
+sys.path.insert(0, '/usr/lib/fatem')
+for n, v in (('Gtk', '3.0'), ('Gdk', '3.0'), ('PangoCairo', '1.0')): gi.require_version(n, v)
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Pango, PangoCairo, Gio
+import cairo, ortak, kol, oyunlar
+from dil import tr_
+GLib.set_prgname('fatem-koltuk'); MAVI, KEH = (.31, .58, 1), (1, .73, .38); hafif = ortak.oku().get('hafif')
+w = Gtk.Window(title=tr_('Koltuk Modu'), icon_name='fatem-koltuk'); w.set_decorated(False); w.fullscreen(); w.connect('destroy', Gtk.main_quit); al = Gtk.DrawingArea(); w.add(al); al.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.SCROLL_MASK)
+S = dict(sira=0, sut=[0, 0, 0], kay=[0.0, 0.0, 0.0], y=0.0, oku=None, kol=None, mesaj='', msj_t=0, tek=(None, 0), hedef=[], acilan=0, onay=None, sl={}, duz='xbox')
+def var(i): return any(os.path.exists(f'{d}/{i}.desktop') for d in ('/usr/share/applications', os.path.expanduser('~/.local/share/applications')))
+def ses(d): subprocess.Popen(['fatem-ctl', 'ses+' if d > 0 else 'ses-']); mesaj(tr_('Ses açılıyor') if d > 0 else tr_('Ses kısılıyor'))
+def guc(k): subprocess.Popen(ortak.YETKI + ['guc', k])
+def sor(m, f): S['onay'] = (m, f, 1); al.queue_draw()
+def listeler():
+    o = oyunlar.hepsi(); u = [(tr_(a), '', i, ['fatem-ac', d + '.desktop']) for a, i, d in (('Steam', 'steam', 'steam'), ('Chrome', 'google-chrome', 'google-chrome'), ('Firefox', 'firefox', 'firefox'), ('Discord', 'discord', 'discord'), ('VLC', 'vlc', 'vlc'), ('Kamera', 'fatem-kamera', 'fatem-kamera'), ('FATEM Link', 'fatem-link', 'fatem-link'), ('FATEM Mağaza', 'fatem-magaza', 'fatem-magaza'), ('Oyun Kolları', 'fatem-kol', 'fatem-kol')) if var(d)]
+    a = [(tr_('Masaüstüne dön'), '', 'user-desktop', w.destroy), (tr_('Ses aç'), '', 'audio-volume-high', lambda: ses(1)), (tr_('Ses kıs'), '', 'audio-volume-low', lambda: ses(-1)), (tr_('Gaming Mode'), '', 'fatem-oyun', lambda: subprocess.Popen(['fatem-oyun', '--degistir'])), (tr_('Yeniden başlat'), '', 'system-reboot', lambda: sor(tr_('Bilgisayar yeniden başlatılsın mı?'), lambda: guc('reboot'))), (tr_('Kapat'), '', 'system-shutdown', lambda: sor(tr_('Bilgisayar kapatılsın mı?'), lambda: guc('poweroff')))]
+    return [(tr_('Oyunlar'), o), (tr_('Uygulamalar'), u), (tr_('Sistem'), a)]
+L = listeler()
+def resim(i, b):
+    if (i, b) in S['sl']: return S['sl'][i, b]
+    t = Gtk.IconTheme.get_default()
+    try: p = GdkPixbuf.Pixbuf.new_from_file_at_size(i, b, b) if i.startswith('/') else t.load_icon(i if t.has_icon(i) else 'fatem-oyun', b, Gtk.IconLookupFlags.FORCE_SIZE)
+    except GLib.Error: p = None
+    S['sl'][i, b] = p; return p
+def mesaj(m): S.update(mesaj=m, msj_t=time.time()+2.2); al.queue_draw()
+def yuv(c, x, y, a, b, r): c.new_sub_path(); c.arc(x+a-r, y+r, r, -math.pi/2, 0); c.arc(x+a-r, y+b-r, r, 0, math.pi/2); c.arc(x+r, y+b-r, r, math.pi/2, math.pi); c.arc(x+r, y+r, r, math.pi, 1.5*math.pi); c.close_path()
+def yaz(c, m, x, y, b, kalin=False, r=(1, 1, 1), a=1, en=None, orta=False):
+    l = al.create_pango_layout(m); l.set_font_description(Pango.FontDescription(f"Open Sans {'Bold ' if kalin else ''}{b}"))
+    if en: l.set_width(int(en*Pango.SCALE)); l.set_ellipsize(3); orta and l.set_alignment(1)
+    q, h = l.get_pixel_size(); c.move_to(x if en or not orta else x-q/2, y); c.set_source_rgba(*r, a); PangoCairo.show_layout(c, l); c.new_path(); return q, h
+zemin = {}
+def arka(W, H):
+    if zemin.get('b') != (W, H):
+        s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s)
+        try: p = GdkPixbuf.Pixbuf.new_from_file_at_scale('/usr/share/backgrounds/fatem/10-FATEM-2.jpg', W, H, False); Gdk.cairo_set_source_pixbuf(c, p, 0, 0)
+        except GLib.Error: c.set_source_rgb(.05, .09, .18)
+        c.paint(); g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgba(0, .03, .05, .12, .55); g.add_color_stop_rgba(.35, .03, .05, .12, .80); g.add_color_stop_rgba(1, .02, .035, .08, .96); c.set_source(g); c.paint(); zemin.update(b=(W, H), s=s)
+    return zemin['s']
+def ciz(_, c):
+    W, H = al.get_allocated_width(), al.get_allocated_height(); k = min(W/1280, H/720); c.set_source_surface(arka(W, H), 0, 0); c.paint(); c.scale(k, k); W, H = W/k, H/k; S['k'] = k; S['hedef'] = []
+    yaz(c, 'FATEM', 60, 34, 25, True); yaz(c, tr_('Koltuk Modu'), 184, 43, 14, r=KEH); yaz(c, time.strftime('%H:%M'), W-142, 32, 25, True)
+    if S['kol']: q = S['kol']; yaz(c, (q['ad'] or tr_('Oyun kolu')) + (f"  %{q['pil']}" if q['pil'] is not None else ''), W-400, 44, 11, a=.75, en=235)
+    c.save(); c.rectangle(0, 100, W, H-160); c.clip(); y = 128-S['y']
+    for i, (b, l) in enumerate(L):
+        on = i == S['sira']; yaz(c, b, 60, y, 15, True, a=1 if on else .6); en, boy = ((206, 196) if i == 0 else (170, 138)); x = 60-S['kay'][i]; yy = y+42
+        if not l: yaz(c, tr_('Henüz oyun yok. FATEM Mağaza\'dan indirebilirsin.'), 60, yy+20, 12, a=.6)
+        for n, o in enumerate(l):
+            if -en < x < W:
+                sec = on and n == S['sut'][i]; u = 7 if sec else 0; yuv(c, x-u, yy-u, en+2*u, boy+2*u, 18); c.set_source_rgba(*((.16, .27, .50, .98) if sec else (.10, .15, .27, .88))); c.fill_preserve(); c.set_line_width(3.4 if sec else 1); c.set_source_rgba(*(KEH if sec else (1, 1, 1)), 1 if sec else .10); c.stroke()
+                bb = 92 if i == 0 else 58; p = resim(o[2], int(bb*k))
+                if p: c.save(); c.translate(x+(en-bb)/2, yy+(24 if i == 0 else 20)); c.scale(1/k, 1/k); Gdk.cairo_set_source_pixbuf(c, p, (bb*k-p.get_width())/2, (bb*k-p.get_height())/2); c.paint(); c.restore()
+                yaz(c, o[0], x+8, yy+(128 if i == 0 else 92), 12, sec, en=en-16, orta=True)
+                if i == 0: yaz(c, o[1], x+8, yy+153, 9.5, a=.6, en=en-16, orta=True)
+                S['hedef'].append((x*k, yy*k, en*k, boy*k, i, n))
+            x += en+22
+        y += boy+84
+    c.restore(); d = S['duz']; x = 60
+    for t, m in ((kol.dugme_adi(0x130, d), tr_('Aç')), (kol.dugme_adi(0x131, d), tr_('Masaüstü')), ('✥', tr_('Gez')), (kol.dugme_adi(0x13c, d), tr_('Buraya dön'))) if S['kol'] else (('Enter', tr_('Aç')), ('Esc', tr_('Masaüstü')), ('← ↑ ↓ →', tr_('Gez'))):
+        q = al.create_pango_layout(t); q.set_font_description(Pango.FontDescription('Open Sans Bold 11')); g = max(28, q.get_pixel_size()[0]+18); yuv(c, x, H-44, g, 28, 14); c.set_source_rgba(1, 1, 1, .16); c.fill(); yaz(c, t, x+g/2, H-40, 11, True, orta=True); x += g+9; x += yaz(c, m, x, H-41, 11, a=.8)[0]+30
+    if time.time() < S['msj_t']: q = al.create_pango_layout(S['mesaj']); q.set_font_description(Pango.FontDescription('Open Sans Bold 14')); g = q.get_pixel_size()[0]+56; yuv(c, W/2-g/2, H-120, g, 48, 24); c.set_source_rgba(.04, .07, .15, .95); c.fill(); yaz(c, S['mesaj'], W/2, H-109, 14, True, orta=True)
+    if S['onay']:
+        c.set_source_rgba(0, 0, 0, .65); c.rectangle(0, 0, W, H); c.fill(); yuv(c, W/2-270, H/2-95, 540, 190, 22); c.set_source_rgb(.09, .14, .26); c.fill(); yaz(c, S['onay'][0], W/2-250, H/2-62, 15, True, en=500, orta=True)
+        for n, m in enumerate((tr_('Evet'), tr_('Hayır'))): on = S['onay'][2] == n; yuv(c, W/2-210+n*220, H/2+15, 200, 50, 25); c.set_source_rgba(*(KEH if on else (1, 1, 1)), 1 if on else .12); c.fill(); yaz(c, m, W/2-110+n*220, H/2+28, 13, True, r=(.05, .08, .16) if on else (1, 1, 1), orta=True)
+al.connect('draw', ciz)
+def hedefle():
+    H = al.get_allocated_height()/S.get('k', 1); W = al.get_allocated_width()/S.get('k', 1); i = S['sira']; en = 228 if i == 0 else 192; x = S['sut'][i]*en; k = S['kay'][i]; hk = max(0, min(max(k, x+en-(W-130)), x)); ys = [0, 196+84, 196+84+138+84][i]; hy = max(0, ys-120) if i else 0; return hk, hy
+def kay():               # yumuşak kayma; hedefe varınca durur
+    hk, hy = hedefle(); i = S['sira']; f = 1 if hafif else .28; S['kay'][i] += (hk-S['kay'][i])*f; S['y'] += (hy-S['y'])*f; al.queue_draw()
+    if abs(hk-S['kay'][i]) < .6 and abs(hy-S['y']) < .6: S['kay'][i], S['y'] = hk, hy; kay.z = 0; return False
+    return True
+kay.z = 0
+def git(dx, dy):
+    if S['onay']: S['onay'] = (*S['onay'][:2], (S['onay'][2]+dx) % 2); al.queue_draw(); return
+    S['sira'] = max(0, min(2, S['sira']+dy)); i = S['sira']; S['sut'][i] = max(0, min(len(L[i][1])-1, S['sut'][i]+dx)) if L[i][1] else 0
+    if not kay.z: kay.z = GLib.timeout_add(16, kay)
+def sec():
+    if S['onay']: m, f, n = S['onay']; S['onay'] = None; al.queue_draw(); return n == 0 and f()
+    i = S['sira']
+    if not L[i][1] or time.time()-S['acilan'] < 2: return
+    o = L[i][1][S['sut'][i]]
+    if callable(o[3]): o[3](); return
+    S['acilan'] = time.time(); mesaj(tr_('{} açılıyor...').format(o[0]))
+    def f():
+        a = ortak.oku()
+        if i == 0 and o[1] != tr_('Windows oyunu') and a.get('oyun_otomatik', True) and not a['oyun_modu']: subprocess.run(['fatem-oyun', '--ac'])      # Windows oyunlarında bunu fatem-exe yapar
+        ortak.calistir(o[3])
+    threading.Thread(target=f, daemon=True).start()
+def geri():
+    if S['onay']: S['onay'] = None; al.queue_draw()
+    else: w.destroy()
+K = Gdk; T = {K.KEY_Left: (-1, 0), K.KEY_Right: (1, 0), K.KEY_Up: (0, -1), K.KEY_Down: (0, 1)}
+def tus(_, e):
+    if e.keyval in T: git(*T[e.keyval])
+    elif e.keyval in (K.KEY_Return, K.KEY_KP_Enter, K.KEY_space): sec()
+    elif e.keyval in (K.KEY_Escape, K.KEY_BackSpace): geri()
+    return True
+w.connect('key-press-event', tus)
+def fare(_, e):
+    for x, y, a, b, i, n in S['hedef']:
+        if x < e.x < x+a and y < e.y < y+b: S['sira'] = i; S['sut'][i] = n; al.queue_draw(); return sec()
+al.connect('button-press-event', fare); al.connect('scroll-event', lambda _, e: git(0, 1 if e.direction == Gdk.ScrollDirection.DOWN else -1))
+# ---- oyun kolu: pencere öndeyken gezinme; oyun açıkken yalnızca PS/Xbox tuşu buraya döndürür
+def kol_bak():
+    l = kol.kollar()
+    if S['oku'] and not any(x['js'] == S['kol']['js'] for x in l): kol_birak()
+    if not S['oku'] and l:
+        try: S['oku'] = kol.Oku(l[0]['js']); S['kol'] = l[0]; S['duz'] = l[0]['duzen']; S['eski'] = {}
+        except OSError: S['oku'] = None
+    elif S['oku']: S['kol'] = next(x for x in l if x['js'] == S['kol']['js'])
+    al.queue_draw(); return True
+def kol_birak():
+    try: S['oku'].kapat()
+    except OSError: pass
+    S.update(oku=None, kol=None)
+def kol_oku():
+    o = S['oku']
+    if not o: return True
+    try: o.al()
+    except OSError: kol_birak(); return True
+    d = {o.dkod[i]: v for i, v in enumerate(o.d)}; e = {o.ekod[i]: v for i, v in enumerate(o.e)}; eski = S['eski']; bas = {k for k, v in d.items() if v and not eski.get(k)}; S['eski'] = d
+    if 0x13c in bas and not w.is_active(): w.present(); return True
+    if not w.is_active(): return True
+    if 0x130 in bas: sec()
+    if 0x131 in bas: geri(); return bool(S['oku'])
+    y = (-1 if e.get(16, 0) < -.5 or e.get(0, 0) < -.6 or d.get(0x222) else 1 if e.get(16, 0) > .5 or e.get(0, 0) > .6 or d.get(0x223) else 0, -1 if e.get(17, 0) < -.5 or e.get(1, 0) < -.6 or d.get(0x220) else 1 if e.get(17, 0) > .5 or e.get(1, 0) > .6 or d.get(0x221) else 0); t = time.time()
+    if y == (0, 0): S['tek'] = (None, 0)
+    elif S['tek'][0] != y: S['tek'] = (y, t+.38); git(*((y[0], 0) if y[0] else y))
+    elif t > S['tek'][1]: S['tek'] = (y, t+.12); git(*((y[0], 0) if y[0] else y))
+    return True
+def yenile():
+    global L
+    L = listeler(); S['sut'] = [max(0, min(len(l[1])-1, n)) for l, n in zip(L, S['sut'])]; al.queue_draw(); return False
+Gio.AppInfoMonitor.get().connect('changed', lambda *_: GLib.timeout_add(1500, yenile)); w.connect('focus-in-event', lambda *_: yenile())
+kol_bak(); GLib.timeout_add(2000, kol_bak); GLib.timeout_add(16, kol_oku); GLib.timeout_add(20000, lambda: al.queue_draw() or True); w.show_all(); w.get_window().set_cursor(Gdk.Cursor.new_from_name(w.get_display(), 'default')); w.present(); Gtk.main()

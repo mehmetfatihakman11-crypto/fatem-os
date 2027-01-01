@@ -3,24 +3,31 @@
 import gi, sys, os, subprocess, threading, glob
 sys.path.insert(0, '/usr/lib/fatem'); gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
-import cairo, ortak, diller, dil
+import cairo, ortak, diller, dil, tema, math
 from dil import tr_
-_a = Gtk.Settings.get_default(); _a.set_property('gtk-theme-name', 'FATEM'); _a.set_property('gtk-icon-theme-name', 'oxygen'); GLib.set_prgname('fatem-ilk'); canli = ortak.canli(); S = dict(dil=dil.KOD, ad='', duvar='/usr/share/backgrounds/fatem/1-FATEM.jpg', renk='mavi')
-CSS = b'''.kart { background: rgba(255,255,255,.96); border-radius: 10px; padding: 26px; } .kart label { font: 10.5pt "Open Sans", sans-serif; } .kart .bas { font: bold 19pt "Open Sans", sans-serif; color: #0d4f9c; } .kart button { padding: 7px 20px; font-size: 11pt; } .kart list row { padding: 3px; }'''
+_a = Gtk.Settings.get_default(); _a.set_property('gtk-theme-name', 'FATEM-Yeni'); _a.set_property('gtk-icon-theme-name', 'oxygen'); GLib.set_prgname('fatem-ilk'); canli = ortak.canli(); S = dict(dil=dil.KOD, ad='', duvar=tema.T['yeni']['duvar'], renk='mavi', tema='yeni')
+CSS = b'''.kart { background: rgba(16,24,41,.96); border-radius: 20px; padding: 30px; border: 1px solid rgba(120,160,240,.28); } .kart label { font: 10.5pt "Open Sans", sans-serif; color: #e8efff; } .kart .bas { font: bold 20pt "Open Sans", sans-serif; color: #ffffff; } .kart button { padding: 9px 24px; font-size: 11pt; border-radius: 10px; } .kart button.ana { background: #3f86ff; border-color: #3f86ff; } .kart button.ana label { font-weight: bold; } .kart button.ana:hover { background: #5a98ff; } .kart button.tema { padding: 7px; border: 2px solid transparent; background: rgba(255,255,255,.06); } .kart button.tema:checked { border-color: #ffbb61; background: rgba(255,187,97,.14); } .kart list row { padding: 4px; border-radius: 7px; }'''
 p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 900)
 w = Gtk.Window(title='FATEM OS'); w.set_decorated(False); w.fullscreen(); w.connect('delete-event', lambda *a: True); ov = Gtk.Overlay(); w.add(ov); ar = Gtk.DrawingArea(); ov.add(ar); logo = GdkPixbuf.Pixbuf.new_from_file('/usr/share/icons/hicolor/64x64/apps/fatem.png')
 def arka(a, c):
     W, H = a.get_allocated_width(), a.get_allocated_height()
-    try: q = GdkPixbuf.Pixbuf.new_from_file_at_scale(S['duvar'], 64, 40, False).scale_simple(W, H, GdkPixbuf.InterpType.BILINEAR); Gdk.cairo_set_source_pixbuf(c, q, 0, 0)
+    try:
+        if arka.b != (S['duvar'], W, H): arka.p = GdkPixbuf.Pixbuf.new_from_file_at_scale(S['duvar'], W, H, False); arka.b = (S['duvar'], W, H)
+        q = arka.p; Gdk.cairo_set_source_pixbuf(c, q, 0, 0)
     except GLib.Error: c.set_source_rgb(.05, .3, .6)
-    c.paint(); c.set_source_rgba(0, .05, .15, .25); c.paint(); Gdk.cairo_set_source_pixbuf(c, logo, W/2-32, max(6, H/2-345)); c.paint()
-ar.connect('draw', arka); kart = Gtk.Box(orientation=1, spacing=12, halign=3, valign=3); kart.get_style_context().add_class('kart'); kart.set_size_request(620, 480); ov.add_overlay(kart)
+    c.paint(); c.set_source_rgba(0, .03, .10, .35); c.paint(); Gdk.cairo_set_source_pixbuf(c, logo, W/2-32, max(6, H/2-345)); c.paint()
+arka.b = None; ar.connect('draw', arka); kart = Gtk.Box(orientation=1, spacing=12, halign=3, valign=3); kart.get_style_context().add_class('kart'); kart.set_size_request(620, 480); ov.add_overlay(kart); nok = Gtk.DrawingArea(halign=3, valign=2, margin_bottom=26); nok.set_size_request(140, 14); nok.n = 0; ov.add_overlay(nok); ADIM = {'Dilini seç': 0, 'İnternete bağlan': 1, 'FATEM OS Hoş geldiniz': 2, 'Hesabını oluştur': 2, 'Görünümünü seç': 3}
+def nokta(a, c):        # hangi adımdayız
+    if nok.n is None: return
+    for i in range(3 if canli else 4): e = 26 if i == nok.n else 9; x = 8+i*20+(17 if i > nok.n else 0); c.new_sub_path(); c.arc(x+e-4.5, 7, 4.5, -math.pi/2, math.pi/2); c.arc(x+4.5, 7, 4.5, math.pi/2, 1.5*math.pi); c.close_path(); c.set_source_rgba(1, 1, 1, 1 if i == nok.n else .4); c.fill()
+nok.connect('draw', nokta)
 def temizle(b, a=''):
+    a_ = ADIM.get(b); nok.n = a_; nok.queue_draw()
     for c in kart.get_children(): c.destroy()
     l = Gtk.Label(label=tr_(b), xalign=0, wrap=True); l.get_style_context().add_class('bas'); kart.pack_start(l, False, False, 0)
     if a: kart.pack_start(Gtk.Label(label=tr_(a), xalign=0, wrap=True, max_width_chars=64), False, False, 0)
 def alt(ileri, f, geri=None):
-    h = Gtk.Box(spacing=10); kart.pack_end(h, False, False, 0); b = Gtk.Button(label=tr_(ileri)); b.connect('clicked', lambda _: f()); h.pack_end(b, False, False, 0)
+    h = Gtk.Box(spacing=10); kart.pack_end(h, False, False, 0); b = Gtk.Button(label=tr_(ileri)); b.get_style_context().add_class('ana'); b.connect('clicked', lambda _: f()); h.pack_end(b, False, False, 0)
     if geri: g = Gtk.Button(label=tr_('Geri')); g.connect('clicked', lambda _: geri()); h.pack_start(g, False, False, 0)
     kart.show_all(); return b
 def s_dil():
@@ -51,12 +58,11 @@ def s_hesap():
         S.update(ad=a.strip(), parola=p1, kilit=c.get_active()); s_gorunum()
     alt('İleri', ileri, s_dil); E[0].grab_focus(); [x.connect('activate', lambda _: ileri()) for x in E]
 def s_gorunum():
-    temizle('Görünümünü seç', 'Bunları sonra Denetim Masası\'ndan değiştirebilirsin.'); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=3, column_spacing=8, row_spacing=8); kart.pack_start(f, False, False, 0)
-    def sec(q): S['duvar'] = q; ar.queue_draw()
-    for q in sorted(glob.glob('/usr/share/backgrounds/fatem/*.jpg')): b = Gtk.Button(image=Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(q, 150, 90, True))); b.connect('clicked', lambda _, q=q: sec(q)); f.add(b)
-    r = Gtk.Box(spacing=8, halign=3); kart.pack_start(r, False, False, 6); ilk = None
-    for n, c in ortak.RENK.items():
-        b = Gtk.RadioButton(group=ilk, draw_indicator=False); ilk = ilk or b; b.set_size_request(54, 34); p = Gtk.CssProvider(); p.load_from_data(('radiobutton,button,*{background:rgb(%d,%d,%d);border:2px solid rgba(0,0,0,.25)} *:checked{border:3px solid #ffffff;box-shadow:0 0 0 2px #0d4f9c}' % tuple(min(255, int(x*380)) for x in c)).encode()); b.get_style_context().add_provider(p, 950); b.connect('toggled', lambda b, n=n: b.get_active() and S.update(renk=n)); r.add(b)
+    temizle('Görünümünü seç', 'Bunları sonra Denetim Masası\'ndan değiştirebilirsin.'); f = Gtk.FlowBox(selection_mode=0, max_children_per_line=3, min_children_per_line=3, column_spacing=8, row_spacing=8); kart.pack_start(f, False, False, 0); ilk = None
+    def sec(b, n):
+        if b.get_active(): S['tema'] = n; S['duvar'] = tema.T[n]['duvar'] or '/usr/share/backgrounds/fatem/1-FATEM.jpg'; ar.queue_draw()
+    for n in ('yeni', 'yeni-acik', 'klasik', 'kristal', 'gece', 'kod'):
+        q = tema.T[n]; b = Gtk.RadioButton(group=ilk, draw_indicator=False); ilk = ilk or b; b.get_style_context().add_class('tema'); k = Gtk.Box(orientation=1, spacing=5); k.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(q['duvar'] or '/usr/share/backgrounds/fatem/1-FATEM.jpg', 158, 99, False))); k.add(Gtk.Label(label=q['ad'])); b.add(k); b.set_active(n == S['tema']); b.connect('toggled', sec, n); f.add(b)
     alt('Bitir', lambda: bitir(False), s_hesap)
 def bitir(kur):
     temizle('Hazırlanıyor...', 'Birkaç dakika sürebilir. Dil dosyaları internetten indirilir.' if not canli else ''); p = Gtk.ProgressBar(); kart.pack_start(p, False, False, 20); kart.show_all()
@@ -66,7 +72,7 @@ def bitir(kur):
             if x.startswith('YUZDE'): GLib.idle_add(p.set_fraction, int(x.split()[1])/110)
         q.wait(); ortak.yetki('klavye', *diller.D[S['dil']]['klavye'])
         if not canli:
-            ortak.yetki('parola', girdi='\n' + S['parola']); ortak.yaz(ad=S['ad'], duvar=S['duvar'], renk=S['renk'], acilis_kilit=S['kilit'], parola_degisti=True, hosgeldin_kilit=True)
+            ortak.yetki('parola', girdi='\n' + S['parola']); ortak.yaz(ad=S['ad'], tema=S['tema'], renk=S['renk'], acilis_kilit=S['kilit'], parola_degisti=True, hosgeldin_kilit=True)
             if S['dil'] != 'tr':                # klasör adlarını seçilen dile çevir (yalnızca boş olanlar)
                 e = os.path.expanduser('~'); y = diller.D[S['dil']]['yerel']; subprocess.run(['xdg-user-dirs-update', '--force'], env={**os.environ, 'LANG': y, 'LC_ALL': y})
                 y = open(e + '/.config/user-dirs.dirs').read()

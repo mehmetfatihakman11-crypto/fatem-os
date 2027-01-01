@@ -5,6 +5,8 @@ try: SURUM = open('/usr/lib/fatem/surum').read().strip()
 except OSError: SURUM = '1.0'
 VARS = {'duvar': '/usr/share/backgrounds/fatem/1-FATEM.jpg', 'renk': 'mavi', 'araclar': ['saat'], 'yer': {}, 'ad': 'FATEM', 'resim': '/usr/share/fatem/kullanici.png', 'acilis_kilit': False, 'kilit_dk': 0, 'bildirim': True, 'parola_degisti': False, 'oyun_modu': False, 'tema': 'klasik', 'duvarlar': {},
         'sabit': ['fatem-internet', 'thunar', 'fatem-cmd', 'fatem-magaza', 'fatem-asistan']}
+try: VARS.update({'tema': 'yeni'} if 'boot=live' in open('/proc/cmdline').read() else {})       # kurulum USB'si yeni görünümle açılır
+except OSError: pass
 RENK = {'mavi': (0.10, 0.27, 0.48), 'gece': (0.07, 0.08, 0.12), 'turkuaz': (0.03, 0.38, 0.42),
         'yesil': (0.10, 0.36, 0.14), 'mor': (0.31, 0.15, 0.45), 'kirmizi': (0.48, 0.08, 0.12)}
 def oku(ham=False):

@@ -1,8 +1,6 @@
-.exe ve .msi dosyaları: çift tıkla, FATEM senin yerine kursun. Virüs taraması, eksik parçalar ve simge onda
-İndirilen ya da USB'deki kurulumu kendisi fark eder ve sorar
-Oyun kolları: bağlanınca markasını yazar, tuş ve titreşim testi, kola isim verme
-Oyun Merkezi: Steam ve Windows oyunların tek yerde
-FATEM Link: QR kodu okut, telefonla bilgisayar arasında dosya ve yazı aktar
-Canlı duvar kâğıdı: kabarcık, kar, yağmur, yıldız, ateş böceği
-Pano geçmişi: Win + V ile son kopyaladıkların
-FATEM Update: "Güncellemeleri denetle" tuşu ve internet uyarısı
+Yeni FATEM 2 görünümü: koyu ve açık tema, yeni Başlat menüsü (Denetim Masası > Kişiselleştirme)
+Hızlı ayarlar: Win + Q ile ses, parlaklık, koyu mod ve daha fazlası tek yerde
+Koltuk Modu: oyunlarını tam ekranda oyun koluyla yönet
+Hafif Mod: eski bilgisayarlar için efektleri kapatır, belleği sıkıştırır
+Yeni kurulum ekranı (ISO ile)
+Windows'un yanına kurma, Beta (ISO ile): diski silmeden, açılışta seçerek
